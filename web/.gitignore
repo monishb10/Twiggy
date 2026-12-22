@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vercel/
+.env*
+*.pem
+*.key
+.npmrc
+credentials*
