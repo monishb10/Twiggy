@@ -1,9 +1,6 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import menuData from './menu.json'
 import './style.css'
-
-const { restaurant, dishes: menu } = menuData
 
 function Dish({ dish }) {
   return (
@@ -25,6 +22,25 @@ function Dish({ dish }) {
 }
 
 function App() {
+  const [data, setData] = useState(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/restaurants/R001/menu')
+      .then(response => {
+        if (!response.ok) throw new Error('Menu request failed')
+        return response.json()
+      })
+      .then(result => {
+        if (!result?.restaurant || !Array.isArray(result.dishes)) throw new Error('Invalid menu')
+        setData(result)
+      })
+      .catch(() => setFailed(true))
+  }, [])
+
+  if (failed) return <main role="alert">Couldn’t load the menu. Please refresh to try again.</main>
+  if (!data) return <main role="status">Loading menu…</main>
+  const { restaurant, dishes: menu } = data
   return (
     <main>
       <header>✦ Twiggy Genie</header>

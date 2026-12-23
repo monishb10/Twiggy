@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.env*
+*.pem
+*.key
+.npmrc
+credentials*
+check.mjs
+prepare-data.mjs
