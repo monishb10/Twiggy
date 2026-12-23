@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { ArrowLeft, CheckCircle2, MapPin, Leaf, Wallet, LogOut, Eye, EyeOff } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, MapPin, Leaf, LogOut, Eye, EyeOff } from 'lucide-react'
 import { api, Panel, cities, options, diets, Select, Allergens } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 
@@ -45,49 +45,53 @@ export function Auth({ close, onLogin, pending, page }) {
   </Frame>
 }
 
-export function Account({ profile, onSave, logout, section, email }) {
+export function Account({ profile, onSave, logout, email }) {
   const [avoid, setAvoid] = useState(profile.allergens)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
-  const [saved,setSaved] = useState(false)
+  const [saved,setSaved] = useState('')
   async function submit(e) {
     e.preventDefault()
+    const scope = e.currentTarget.dataset.section
     const data = Object.fromEntries(new FormData(e.currentTarget))
     setBusy(true); setSaved(false); setError('')
     try {
-      const user = await api('profile','PATCH',{ ...data, ...(section==='settings' ? {budget:Number(data.budget),allergens:avoid} : {}) })
+      const user = await api('profile','PATCH',{ ...data, ...(scope==='settings' ? {budget:Number(data.budget),allergens:avoid} : {}) })
       onSave(user)
-      setSaved(true)
+      setSaved(scope)
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
-  const settings = section === 'settings'
-  return <section className="accountPaper">
-    <h1>{settings?'Food settings':'My profile'}</h1>
-    <p>{settings?'Your saved diet, allergens and budget apply when you order.':email || 'Delivery details'}</p>
-    <form onSubmit={submit} onChange={()=>setSaved(false)}>
-      <fieldset disabled={busy} className="stack">
-        {!settings && <>
-        <h3><MapPin/>Delivery details</h3>
-        <Select label="City" aria-label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
-          options={options([...new Set([...cities,profile.city].filter(Boolean))])}/>
-        <label>Delivery address<textarea rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={profile.address} placeholder="House number, street and area"/></label>
-        </>}
-        {settings && <>
-        <h3><Leaf/>Food preferences</h3>
-        <Select label="Diet" name="diet" options={diets} defaultValue={profile.diet}/>
-        <Allergens value={avoid} change={next=>{setSaved(false);setAvoid(next)}}/>
-        <h3><Wallet/>Budget</h3>
-        <label>Cart budget (₹)<input name="budget" type="number" min="0" required defaultValue={profile.budget}/></label></>}
-        <button className="primary">{busy?'Please wait…':settings?'Save settings':'Save profile'}</button>
-        {saved && <p role="status" className="success"><CheckCircle2/>Profile saved</p>}
-        {error && <p role="alert">{error}</p>}
-        <button type="button" className="back" onClick={async()=>{
-          setBusy(true)
-          try { await api('auth/logout','POST'); logout() }
-          catch (err) { setError(err.message); setBusy(false) }
-        }}><LogOut/>Log out</button>
-      </fieldset>
-    </form>
+  return <section className="accountPaper profileWorkspace">
+    <h1>My profile</h1>
+    {email && <p>{email}</p>}
+    <div className="profileForms">
+      <form data-section="delivery" onSubmit={submit} onChange={()=>setSaved('')}>
+        <fieldset disabled={busy} className="stack">
+          <h2><MapPin/>Delivery details</h2>
+          <Select label="City" aria-label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
+            options={options([...new Set([...cities,profile.city].filter(Boolean))])}/>
+          <label>Delivery address<textarea rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={profile.address} placeholder="House number, street and area"/></label>
+          <button className="primary">Save delivery details</button>
+          {saved==='delivery' && <p role="status" className="success"><CheckCircle2/>Delivery details saved</p>}
+        </fieldset>
+      </form>
+      <form id="food-settings" data-section="settings" onSubmit={submit} onChange={()=>setSaved('')}>
+        <fieldset disabled={busy} className="stack">
+          <h2><Leaf/>Food preferences</h2>
+          <Select label="Diet" name="diet" options={diets} defaultValue={profile.diet}/>
+          <Allergens value={avoid} change={next=>{setSaved('');setAvoid(next)}}/>
+          <label>Cart budget (₹)<input name="budget" type="number" min="0" required defaultValue={profile.budget}/></label>
+          <button className="primary">Save food settings</button>
+          {saved==='settings' && <p role="status" className="success"><CheckCircle2/>Food settings saved</p>}
+        </fieldset>
+      </form>
+    </div>
+    {error && <p role="alert">{error}</p>}
+    <button type="button" className="back signOut" disabled={busy} onClick={async()=>{
+      setBusy(true)
+      try { await api('auth/logout','POST'); logout() }
+      catch (err) { setError(err.message); setBusy(false) }
+    }}><LogOut/>Log out</button>
   </section>
 }

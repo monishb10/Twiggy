@@ -37,7 +37,7 @@ export function Checkout({cart,placed}) {
   </section>
 }
 
-export function Orders({id}) {
+export function Orders({id,emptySuggestions}) {
   const [data,setData] = useState(null)
   const [error,setError] = useState('')
   const [attempt,retry] = useState(0)
@@ -63,8 +63,8 @@ export function Orders({id}) {
     <h1>{id?'Order details':'Order history'}</h1>
     {error && <p role="alert">{error} <button className="link" onClick={()=>retry(attempt+1)}>Retry</button></p>}
     {!data && !error && <p>Loading orders…</p>}
-    {data && !id && (!data.length ? <div className="empty"><ReceiptText/><h2>Your first order starts here</h2>
-      <a className="primary" href="/">Find dishes</a></div> :
+    {data && !id && (!data.length ? <><div className="empty"><ReceiptText/><h2>Your first order starts here</h2>
+      <a className="primary" href="/">Find dishes</a></div>{emptySuggestions}</> :
       data.map(o=><a className="orderRow" key={o.id} href={'/orders/'+o.id}>
         <img src={foodPhoto(o.items[0].name)} alt=""/><div><strong>{o.items.map(i=>i.name).join(', ')}</strong>
         <p>{when(o.placed_at)} · {labels[o.status]}</p></div><b>₹{o.total}</b><ArrowRight/></a>))}

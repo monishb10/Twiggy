@@ -270,3 +270,37 @@ legend{padding:0;margin-bottom:9px}
 .authPage .stack,.authPage>p{max-width:440px}
 @media(min-width:800px){.authPage .stack,.authPage>p{max-width:63%}}
 @media(max-width:700px){.accountPaper.authPage{background:linear-gradient(135deg,#fff2e2,white 55%)}}
+
+/* An underlay behind the account workspace; inputs and reading surfaces stay opaque. */
+body:has(.accountScene){min-height:100vh;background-color:#292929;background-image:linear-gradient(rgb(0 0 0 / 48%),rgb(0 0 0 / 48%)),url('/account-table.webp');background-position:center;background-size:cover;background-attachment:fixed}
+body:has(.accountScene)>#root>header{background:white}
+.accountScene{min-height:calc(100svh - 180px);padding:6px 0 32px}
+.workspaceGrid{display:grid;grid-template-columns:clamp(190px,20vw,255px) minmax(0,1fr);gap:clamp(18px,3vw,38px);align-items:start}
+.accountRail{display:grid;gap:18px}
+.accountRail .accountLinks,.accountSummary,.workspaceGrid>.accountPaper,.guestScene .authPage{border:1px solid #e9d8c9;box-shadow:0 6px 22px #613a1710}
+.accountRail .accountLinks{background:#fff3e7}
+.accountSummary{background:#fffdf9;border-radius:18px;padding:20px}
+.accountSummary h2,.picks h2,.profileForms h2{font-size:19px}
+.accountSummary dl{margin:16px 0}
+.accountSummary dt{font-size:13px;color:var(--muted)}
+.accountSummary dd{margin:0 0 10px;font-weight:650;overflow-wrap:anywhere}
+.accountSummary a,.browseLink{display:flex;align-items:center;gap:6px;color:var(--orange);font-weight:700;padding-top:7px}
+.workspaceGrid>.accountPaper{background:white;min-width:0}
+.profileForms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:22px}
+.profileForms form{padding:18px 0;border-top:1px solid var(--edge);min-width:0}
+.profileForms label,.profileForms fieldset{min-width:0}
+.profileForms h2 svg,.accountSummary h2 svg{color:var(--orange)}
+.signOut{margin-top:24px}
+.picks{margin:22px 0 0;padding-top:20px;border-top:1px solid var(--edge)}
+.picks>.spread{align-items:baseline;gap:12px;margin-bottom:12px}
+.picks>.spread a{white-space:nowrap;color:var(--orange)}
+.picks>div:last-child{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:12px}
+.picks>div:last-child>a{display:flex;flex-direction:column;align-items:start;gap:6px;background:#fffaf5;border:1px solid var(--edge);border-radius:14px;padding:8px}
+.picks img{width:100%;height:96px;border-radius:8px;object-fit:cover}
+.picks span,.picks small{display:block}
+.picks b{margin-top:auto}
+.guestScene{display:grid;align-items:start;justify-items:center;padding-top:clamp(16px,5vh,70px)}
+.guestScene .authPage{width:min(100%,520px);background:white}
+.guestScene .authPage .stack,.guestScene .authPage>p{max-width:none}
+@media(max-width:960px){.profileForms{grid-template-columns:1fr;gap:0}}
+@media(max-width:700px){.workspaceGrid{display:flex;flex-direction:column;gap:12px}.accountRail{display:contents}.accountRail .accountLinks{order:0;margin:0;width:100%;justify-content:space-around}.workspaceGrid>.accountPaper{order:1;width:100%}.accountSummary{order:2;width:100%}.accountSummary dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.picks>div:last-child{grid-template-columns:1fr}.picks>div:last-child>a{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center}.picks img{height:54px}.picks b{margin:auto 0}.accountRail .accountLinks a{padding:7px 5px}.accountScene{padding-top:0}}

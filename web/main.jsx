@@ -6,6 +6,7 @@ import { Filters, Restaurant, Dish, Cart } from './Shop.jsx'
 import { api, Panel, cities, diets } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 import {Orders, Checkout} from './Orders.jsx'
+import {AccountSummary, MatchingDishes} from './AccountExtras.jsx'
 import './style.css'
 
 const blank = { allergens:[] }
@@ -58,6 +59,23 @@ function App() {
   const directory = page === 'restaurants'
   const browse = !page || menu || directory
   const authPage = ['login','signup'].includes(page)
+  const privatePage = ['profile','settings','cart','orders'].includes(page) || page.startsWith('orders/')
+  useEffect(()=>{
+    if (!ready) return
+    let destination
+    if (!user && privatePage) destination='/login?return='+encodeURIComponent('/'+page)
+    if (user && authPage) {
+      const back=new URLSearchParams(location.search).get('return') || ''
+      destination=/^\/(settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
+    }
+    if (destination) {
+      history.replaceState(null,'',destination)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
+  },[ready,user,page,privatePage,authPage])
+  useEffect(()=>{
+    if (user && page==='settings') document.getElementById('food-settings')?.scrollIntoView({block:'start'})
+  },[page,user?.id])
   const [sort,setSort] = useState('Featured')
   const [onlyOpen,setOnlyOpen] = useState(false)
   const [cuisine,setCuisine] = useState('')
@@ -177,17 +195,21 @@ function App() {
 
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
-      {!browse ? <div className="pageZone">
-        <div className="accountLinks">{[['profile','Profile'],['settings','Food settings'],['orders','Order history'],['cart','Cart']].map(([path,label])=>
-          <a key={path} aria-current={page.split('/')[0]===path?'page':undefined} href={'/'+path}>{label}</a>)}</div>
-        {!ready ? <p>Loading…</p> : page==='cart' ? <section className="accountPaper"><Cart {...cartProps}/><Checkout cart={cart} placed={id=>{reload();go('orders/'+id)}}/></section>
-        : !user ? <Auth key={page} page={page} close={()=>go()} onLogin={next=>{session(next);if(authPage){
-          const back=new URLSearchParams(location.search).get('return') || ''
-          go(/^\/(settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back.slice(1):'profile')
-        }}}/>
-        : page==='orders' || page.startsWith('orders/') ? <Orders key={page} id={page.split('/')[1]}/>
-        : ['settings','profile','login','signup'].includes(page) ? <Account key={page} section={page} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go()}}/>
-        : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
+      {!browse ? <div className={'accountScene '+(!user?'guestScene':'')}>
+        {!ready ? <p role="status">Loading account…</p>
+        : !user ? <Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
+        : <div className="workspaceGrid">
+          <div className="accountRail">
+            <div className="accountLinks">{[['profile','My profile'],['settings','Food preferences'],['orders','Order history'],['cart','Cart']].map(([path,label])=>
+              <a key={path} aria-current={page.split('/')[0]===path?'page':undefined} href={'/'+path}>{label}</a>)}</div>
+            <AccountSummary profile={profile} cart={cart}/>
+          </div>
+          {page==='cart' ? <section className="accountPaper"><Cart {...cartProps}/><Checkout cart={cart} placed={id=>{reload();go('orders/'+id)}}/>
+            {cart && !cart.items.length && <MatchingDishes city={profile.city||city} profile={profile}/>}</section>
+          : page==='orders' || page.startsWith('orders/') ? <Orders key={page} id={page.split('/')[1]} emptySuggestions={<MatchingDishes city={profile.city||city} profile={profile}/>}/>
+          : ['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
+          : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
+        </div>}
       </div> : <>
       {menu ? <>
         <button className="back menuBack" onClick={()=>go('restaurants')}><ArrowLeft/>Restaurants in {city}</button>
