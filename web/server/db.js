@@ -7,7 +7,7 @@ async function connect() {
   } else {
     if (process.env.VERCEL) throw new Error('Missing DATABASE_URL')
     const { PGlite } = await import('@electric-sql/pglite')
-    db = new PGlite('.local-db')
+    db = new PGlite(process.env.TWIGGY_LOCAL_DB || '.local-db')
   }
   await db.query(`CREATE TABLE IF NOT EXISTS food_users (
     id uuid PRIMARY KEY, email text UNIQUE, password_hash text,
@@ -17,6 +17,7 @@ async function connect() {
     digest text PRIMARY KEY, user_id uuid NOT NULL REFERENCES food_users(id),
     expires_at timestamptz NOT NULL
   )`)
+  await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS cart jsonb NOT NULL DEFAULT '{}'::jsonb")
   return db
 }
 

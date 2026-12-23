@@ -1,6 +1,8 @@
 dist/
 .local-db/
+.local-db-4/
 identity.test.mjs
+shop.test.mjs
 node_modules/
 .env*
 *.pem

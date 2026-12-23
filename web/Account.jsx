@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react'
+import Shop from './Shop.jsx'
 
 async function request(path, method = 'GET', data) {
   const response = await fetch('/api/' + path, {
     method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
   })
-  if (response.status === 401 && method === 'GET') return null
+  if (response.status === 401 && path === 'profile' && method === 'GET') return null
   const result = await response.json()
   if (!response.ok) throw new Error(result.error || 'Account request failed.')
   return result
@@ -51,7 +52,7 @@ export default function Account() {
 
   const profile = user?.profile
   const signup = mode === 'signup'
-  return <details className="account">
+  return <><details className="account">
     <summary>My food profile</summary>
     <form key={user?.id || mode} onSubmit={submit}>
       <fieldset disabled={busy}>
@@ -77,4 +78,7 @@ export default function Account() {
       <p role="status">{busy ? 'Please wait…' : message}</p>
     </form>
   </details>
+  {user ? <Shop key={JSON.stringify(user)} profile={profile} request={request} />
+    : !busy && <p className="hint">Log in under My food profile to search dishes and save a cart.</p>}
+  </>
 }

@@ -2,6 +2,7 @@ node_modules/
 dist/
 data/
 .local-db/
+.local-db-4/
 .vercel/
 .env*
 *.pem

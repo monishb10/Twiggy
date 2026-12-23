@@ -1,0 +1,138 @@
+import { restaurants, dishes } from '../api/restaurants.js'
+import { one } from './db.js'
+
+const places = new Map(restaurants.map(r => [r.id, r]))
+const menu = new Map(dishes.map(d => [d.id, d]))
+const lower = s => s.trim().toLowerCase()
+const normalize = s => lower(s).replace(/[ -]+/g, '_')
+const known = new Set(dishes.flatMap(d => d.allergens))
+const diets = {
+  veg: d => d.veg_type === 'veg',
+  jain: d => d.veg_type === 'veg' && d.jain_friendly,
+  eggetarian: d => ['egg', 'veg'].includes(d.veg_type),
+  nonveg: () => true,
+}
+
+export class ShopError extends Error {
+  constructor(message, status = 400, details = {}) {
+    super(message)
+    this.status = status
+    this.details = details
+  }
+}
+
+function restrictions(profile, extra = {}) {
+  const dietsToCheck = [profile.diet, extra.diet || 'nonveg']
+  if (!dietsToCheck.every(d => typeof d === 'string' && Object.hasOwn(diets, d)))
+    throw new ShopError('Unknown diet.')
+  const avoid = extra.allergens ?? []
+  if (!Array.isArray(avoid) || !avoid.every(a => typeof a === 'string'))
+    throw new ShopError('Use an array of allergens.')
+  const allergens = new Set([...profile.allergens, ...avoid].map(normalize))
+  if ([...allergens].some(a => !known.has(a)))
+    throw new ShopError('Unrecognized allergen. Catalogue labels: ' + [...known].join(', '))
+  return d => dietsToCheck.every(key => diets[key](d)) &&
+    !d.allergens.some(a => allergens.has(a))
+}
+
+function eligible(dish, matches) {
+  return places.get(dish.restaurant_id).is_open && matches(dish)
+}
+
+// Local straight-line approximation in km. No street address is geocoded.
+function estimate(dish, restaurant, center) {
+  const north = restaurant.lat - center.lat
+  const east = (restaurant.lng - center.lng) * Math.cos(center.lat * Math.PI / 180)
+  const km = 111.2 * Math.hypot(north, east)
+  return dish.prep_minutes + Math.ceil(km / 20 * 60)
+}
+
+export function searchDishes(profile, filters) {
+  const city = lower(filters.city || profile.city)
+  if (!city) throw new ShopError('Select a city.')
+  const matches = restrictions(profile, filters)
+  const local = restaurants.filter(r => lower(r.city) === city)
+  const mean = key => local.reduce((sum, r) => sum + r[key], 0) / local.length
+  const center = local.length ? { lat: mean('lat'), lng: mean('lng') } : null
+  function numeric(key, fallback) {
+    if (!filters[key]) return fallback
+    const n = Number(filters[key])
+    if (!Number.isFinite(n) || n < 0) throw new ShopError('Invalid ' + key)
+    return n
+  }
+  const maxPrice = Math.min(profile.budget, numeric('max_price', Infinity))
+  const minRating = numeric('min_rating', 0)
+  const spice = numeric('spice_level', null)
+  const maxEta = numeric('max_eta', Infinity)
+  const results = []
+  for (const d of dishes) {
+    const r = places.get(d.restaurant_id)
+    if (lower(r.city) !== city || !eligible(d, matches)) continue
+    if (filters.cuisine && lower(r.cuisine) !== lower(filters.cuisine)) continue
+    if (!lower(d.name + ' ' + r.name).includes(lower(filters.q || ''))) continue
+    if (d.price > maxPrice || d.rating < minRating || (spice !== null && d.spice_level !== spice)) continue
+    const eta_minutes = estimate(d, r, center)
+    if (eta_minutes <= maxEta)
+      results.push({ ...d, restaurant: r.name, cuisine: r.cuisine, eta_minutes })
+  }
+  return { results, eta_basis: 'City estimate only. Please provide a delivery location for an address-specific estimate.' }
+}
+
+export function viewCart({ cart, profile }) {
+  const items = Object.entries(cart).map(([id, quantity]) => {
+    const d = menu.get(id)
+    return { id, quantity, name: d.name, restaurant: places.get(d.restaurant_id).name, price: d.price }
+  })
+  const total = items.reduce((sum, i) => sum + i.quantity * i.price, 0)
+  let warning
+  if (items.length) {
+    try {
+      const saved = restrictions(profile)
+      const blocked = items.find(i => !eligible(menu.get(i.id), saved))
+      if (blocked) warning = blocked.name + ' is unavailable or conflicts with your preferences. Remove it.'
+      else if (total > profile.budget) warning = 'Cart exceeds your saved budget. Remove items or update your budget.'
+    } catch (error) { warning = error.message }
+  }
+  return { items, total, budget: profile.budget, warning }
+}
+
+// One decision point for HTTP and future tools. Never accept a price or owner from the body.
+export function decideCartChange(user, method, input) {
+  const { dish_id: id, quantity = 1 } = input
+  if (!menu.has(id)) throw new ShopError('Unknown dish.', 404)
+  const cart = { ...user.cart }
+  if (method === 'PUT' && input.quantity === undefined) throw new ShopError('Quantity required.')
+  if (method !== 'POST' && !cart[id]) throw new ShopError('Dish is not in your cart.', 404)
+  if (method === 'DELETE') delete cart[id]
+  else {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999)
+      throw new ShopError('Quantity must be between 1 and 999.')
+    cart[id] = method === 'POST' ? (cart[id] || 0) + quantity : quantity
+    if (cart[id] > 999) throw new ShopError('Maximum quantity is 999.')
+  }
+  const next = viewCart({ ...user, cart })
+  // Removing an item remains possible after preferences change.
+  if (method !== 'DELETE') {
+    const combined = restrictions(user.profile, input)
+    if (!eligible(menu.get(id), combined))
+      throw new ShopError('Dish unavailable or conflicts with your preferences.', 409)
+    if (next.total > next.budget)
+      throw new ShopError(`Proposed total ₹${next.total} exceeds your ₹${next.budget} budget. Change the quantity or save a new budget.`,
+        409, { proposed_total: next.total, ...viewCart(user) })
+    if (next.warning) throw new ShopError(next.warning, 409)
+  }
+  return { cart, next }
+}
+
+export async function changeCart(owner, method, input) {
+  // Retry against the latest state if another tab updates the cart or profile.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const user = await one('SELECT profile, cart FROM food_users WHERE id=$1', [owner])
+    const { cart, next } = decideCartChange(user, method, input)
+    const updated = await one(`UPDATE food_users SET cart=$1
+      WHERE id=$2 AND cart=$3 AND profile=$4 RETURNING id`,
+      [JSON.stringify(cart), owner, JSON.stringify(user.cart), JSON.stringify(user.profile)])
+    if (updated) return next
+  }
+  throw new ShopError('Cart changed in another tab. Refresh and try again.', 409)
+}

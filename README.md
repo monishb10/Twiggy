@@ -49,6 +49,38 @@ and bearer sessions expire in seven days. The session supplies the owner ID.
 From web, run `node identity.test.mjs http://127.0.0.1:4182` against the preview
 above. Each run creates synthetic database records.
 
+## Search and cart
+
+Sign in, save your profile and use Find dishes. Search and cart routes accept
+the same session cookie or bearer token as the private profile.
+
+- GET `/api/search?city=Bengaluru&q=dosa&cuisine=South%20Indian&spice_level=4&max_price=400&min_rating=4&max_eta=45&diet=veg&allergens=peanut,dairy`
+  searches dish and restaurant names in one city (defaulting to the saved city).
+  All filters are optional. Spice is an exact level from 0 to 5. Rating is the
+  dish rating. The lower of max price and saved budget limits a single dish.
+  Results contain both original IDs. Only open restaurants qualify.
+- Saved and additional diets must both match. Veg accepts veg, Jain requires
+  veg plus jain_friendly, eggetarian accepts veg and egg, and nonveg permits
+  all three. Both sets of excluded allergens apply. Unknown labels produce an
+  error. Listed allergens cannot rule out cross-contact or missing information.
+- ETA in minutes equals prep_minutes plus rounded-up travel at 20 km/h.
+  The destination proxy is the mean latitude and longitude of all restaurants
+  in the selected city. We approximate straight-line distance using 111.2 km
+  per degree of latitude and adjust longitude by the cosine of latitude.
+  This estimate ignores roads and traffic. Provide a delivery location before
+  requesting address-specific timing. This milestone does not geocode addresses.
+- GET `/api/cart` reads the persistent cart. POST JSON
+  `{"dish_id":"D0005","quantity":1}` adds units. Pass the same additional diet
+  and allergens on the add request to apply them for this selection. PUT sets
+  an absolute quantity. DELETE takes `{"dish_id":"D0005"}`.
+  Prices come from the catalogue. A 409 with proposed_total leaves the cart
+  untouched. Save a new budget in My food profile or adjust quantities.
+  Removal stays available if profile changes make an existing item ineligible.
+
+Run `node shop.test.mjs http://127.0.0.1:4182` against the preview above.
+This creates two synthetic users. The first database connection adds the
+cart JSONB column to food_users if missing.
+
 ## Deployment
 
 The original dataset and staged data are excluded from Git. Run

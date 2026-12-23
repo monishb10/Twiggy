@@ -33,5 +33,12 @@ meter::-webkit-meter-optimum-value { background: #ed703c; }
 .account label { font-size: 14px; font-weight: 600; }
 .account input, .account select { margin-top: 5px; width: 100%; box-sizing: border-box; padding: 10px; border-radius: 8px; border: 1px solid #afbbb2; font: 16px system-ui; }
 .account fieldset div { grid-column: 1 / -1; }
-.account button { cursor: pointer; background: #104938; color: white; padding: 10px 14px; font: inherit; border: 0; border-radius: 10px; }
+.account button, .shop button { cursor: pointer; background: #104938; color: white; padding: 10px 14px; font: inherit; border: 0; border-radius: 10px; }
+.hint { padding-bottom: 16px; }
+.shop .account h2 { margin: 0 0 8px; font-size: 25px; }
+.shop .cartLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid #eee; }
+.shop .itemName { background: none; padding: 0; font-size: 16px; }
+.shop button:disabled { opacity: .5; cursor: default; }
+.shop article button, .shop > button { margin-top: 14px; }
+.feedback:not(:empty) { position: sticky; top: 6px; z-index: 1; padding: 12px; background: #ffefce; border-radius: 12px; margin-bottom: 12px; }
 .account button[type=button] { background: #eef6ed; color: #104938; }

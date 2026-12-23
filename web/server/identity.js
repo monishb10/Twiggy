@@ -15,7 +15,7 @@ function profile({ city, address = '', diet, allergens, budget }) {
   return { city, address, diet, allergens, budget }
 }
 
-async function readBody(req) {
+export async function readBody(req) {
   if (req.body !== undefined) return req.body
   let raw = ''
   req.setEncoding('utf8')

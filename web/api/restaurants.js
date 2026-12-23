@@ -5,8 +5,8 @@ function readData(file) {
   return JSON.parse(readFileSync(join(process.cwd(), 'data', file), 'utf8'))
 }
 
-const restaurants = readData('restaurants.json')
-const dishes = readData('dishes.json')
+export const restaurants = readData('restaurants.json')
+export const dishes = readData('dishes.json')
 
 export default function catalogue(req, res) {
   function send(status, data) {
