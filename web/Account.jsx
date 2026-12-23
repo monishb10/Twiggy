@@ -1,84 +1,83 @@
-import React, { useEffect, useState } from 'react'
-import Shop from './Shop.jsx'
+import React, { useState } from 'react'
+import { ArrowLeft, CheckCircle2, MapPin, Leaf, Wallet, LogOut, Eye, EyeOff } from 'lucide-react'
+import { api, Panel, cities, options, diets, Select, Allergens } from './ui.jsx'
+import { Mark } from './Artwork.jsx'
 
-async function request(path, method = 'GET', data) {
-  const response = await fetch('/api/' + path, {
-    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-  })
-  if (response.status === 401 && path === 'profile' && method === 'GET') return null
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error || 'Account request failed.')
-  return result
-}
-
-export default function Account() {
-  const [mode, setMode] = useState('login')
-  const [user, setUser] = useState(null)
-  const [message, setMessage] = useState('')
-  const [busy, setBusy] = useState(true)
-
-  async function run(action) {
+export function Auth({ close, onLogin, pending }) {
+  const [signup, setSignup] = useState(false)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const [show,setShow] = useState(false)
+  async function submit(e) {
+    e.preventDefault()
+    const data = Object.fromEntries(new FormData(e.currentTarget))
     setBusy(true)
-    setMessage('')
-    try { await action() }
-    catch (error) { setMessage(error.message) }
+    setError('')
+    try {
+      await api('auth/' + (signup ? 'signup' : 'login'),'POST',data)
+      const user = await api('profile')
+      if (!user) throw new Error('Session unavailable. Please log in again.')
+      onLogin(user)
+    } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
-  useEffect(() => { run(async () => setUser(await request('profile'))) }, [])
-
-  function submit(event) {
-    event.preventDefault()
-    const data = Object.fromEntries(new FormData(event.currentTarget))
-    run(async () => {
-      if (!user) {
-        await request('auth/' + mode, 'POST', data)
-        setUser(await request('profile'))
-        return
-      }
-      data.budget = Number(data.budget)
-      data.allergens = data.allergens.split(',').map(a => a.trim()).filter(Boolean)
-      setUser(await request('profile', 'PUT', data))
-      setMessage('Profile saved.')
-    })
-  }
-
-  function logout() {
-    run(async () => {
-      await request('auth/logout', 'POST')
-      setUser(null)
-      setMode('login')
-    })
-  }
-
-  const profile = user?.profile
-  const signup = mode === 'signup'
-  return <><details className="account">
-    <summary>My food profile</summary>
-    <form key={user?.id || mode} onSubmit={submit}>
-      <fieldset disabled={busy}>
-        {user ? <>
-          <label>City<input name="city" defaultValue={profile.city} required maxLength="100" /></label>
-          <label>Delivery address<input name="address" autoComplete="street-address" defaultValue={profile.address} maxLength="500" /></label>
-          <label>Diet<select name="diet" defaultValue={profile.diet}>
-            {['veg','jain','eggetarian','nonveg'].map(d => <option key={d}>{d}</option>)}
-          </select></label>
-          <label>Allergens (comma-separated)<input name="allergens" defaultValue={profile.allergens.join(', ')} /></label>
-          <label>Default budget (₹)<input type="number" min="0" name="budget" required defaultValue={profile.budget} /></label>
-          <div><button>Save profile</button> <button type="button" onClick={logout}>Log out</button></div>
-        </> : <>
-          <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-          <label>Password (at least 10 characters)<input name="password" type="password" minLength="10"
-            autoComplete={signup ? 'new-password' : 'current-password'} required /></label>
-          <div><button>{signup ? 'Sign up' : 'Log in'}</button>{' '}
-            <button type="button" onClick={() => { setMode(signup ? 'login' : 'signup'); setMessage('') }}>
-              {signup ? 'Back to login' : 'Create account'}
-            </button></div>
-        </>}
-      </fieldset>
-      <p role="status">{busy ? 'Please wait…' : message}</p>
+  return <Panel title={signup ? 'Sign up' : 'Log in'} close={close} type="auth">
+    <Mark/>
+    <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
+    <p>{pending ? 'Return to ' + pending.name + ' after signing in.' : 'Save your food preferences and pick up your cart on any device.'}</p>
+    <form className="stack" onSubmit={submit}>
+      <label>Email address<input type="email" name="email" autoComplete="username" required placeholder="you@example.com"/></label>
+      <label>Password<span className="password">
+        <input type={show ? 'text' : 'password'} name="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength="10" required placeholder="At least 10 characters"/>
+        <button type="button" className="icon" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button>
+      </span></label>
+      {signup && <small>New profiles start with vegetarian food and a ₹300 budget. Change either in Account.</small>}
+      {error && <p role="alert">{error}</p>}
+      <button className="primary" disabled={busy}>{busy?'Please wait…':signup?'Sign up':'Log in'}</button>
+      <button type="button" className="link" disabled={busy} onClick={()=>{setSignup(!signup);setError('')}}>{signup?'Already registered? Log in':'New here? Create account'}</button>
+      <button className="back" type="button" onClick={close}><ArrowLeft/>Back to browsing</button>
     </form>
-  </details>
-  {user ? <Shop key={JSON.stringify(user)} profile={profile} request={request} />
-    : !busy && <p className="hint">Log in under My food profile to search dishes and save a cart.</p>}
-  </>
+  </Panel>
+}
+
+export function Account({ profile, onSave, logout, close }) {
+  const [avoid, setAvoid] = useState(profile.allergens)
+  const [busy,setBusy] = useState(false)
+  const [error,setError] = useState('')
+  const [saved,setSaved] = useState(false)
+  async function submit(e) {
+    e.preventDefault()
+    const data = Object.fromEntries(new FormData(e.currentTarget))
+    setBusy(true); setSaved(false); setError('')
+    try {
+      const user = await api('profile','PUT',{ ...data, budget:Number(data.budget), allergens:avoid })
+      onSave(user)
+      setSaved(true)
+    } catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
+  return <Panel title="My food profile" close={close} type="drawer">
+    <h2>My food profile</h2><p>Saved preferences apply to every search.</p>
+    <form onSubmit={submit} onChange={()=>setSaved(false)}>
+      <fieldset disabled={busy} className="stack">
+        <h3><MapPin/>Delivery details</h3>
+        <Select label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
+          options={options([...new Set([...cities,profile.city].filter(Boolean))])}/>
+        <label>Delivery address<textarea rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={profile.address} placeholder="House number, street and area"/></label>
+        <h3><Leaf/>Food preferences</h3>
+        <Select label="Diet" name="diet" options={diets} defaultValue={profile.diet}/>
+        <Allergens value={avoid} change={next=>{setSaved(false);setAvoid(next)}}/>
+        <h3><Wallet/>Budget</h3>
+        <label>Cart budget (₹)<input name="budget" type="number" min="0" required defaultValue={profile.budget}/></label>
+        <button className="primary">{busy?'Please wait…':'Save profile'}</button>
+        {saved && <p role="status" className="success"><CheckCircle2/>Profile saved</p>}
+        {error && <p role="alert">{error}</p>}
+        <button type="button" className="back" onClick={async()=>{
+          setBusy(true)
+          try { await api('auth/logout','POST'); logout() }
+          catch (err) { setError(err.message); setBusy(false) }
+        }}><LogOut/>Log out</button>
+      </fieldset>
+    </form>
+  </Panel>
 }

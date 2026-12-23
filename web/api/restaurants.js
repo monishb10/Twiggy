@@ -1,12 +1,5 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
-function readData(file) {
-  return JSON.parse(readFileSync(join(process.cwd(), 'data', file), 'utf8'))
-}
-
-export const restaurants = readData('restaurants.json')
-export const dishes = readData('dishes.json')
+import { restaurants, dishes } from '../server/catalogue.js'
+import { menuWithEstimates } from '../server/shop.js'
 
 export default function catalogue(req, res) {
   function send(status, data) {
@@ -25,6 +18,9 @@ export default function catalogue(req, res) {
     const restaurant = restaurants.find(place => place.id === match[1])
     if (!restaurant) return send(404, { error: 'Restaurant not found' })
     const menu = dishes.filter(dish => dish.restaurant_id === restaurant.id)
+    if (searchParams.has('eta')) {
+      return send(200, { restaurant, dishes: menuWithEstimates(restaurant, menu) })
+    }
     return send(200, { restaurant, dishes: menu })
   }
 

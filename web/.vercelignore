@@ -1,6 +1,7 @@
 dist/
 .local-db/
 .local-db-4/
+.local-db-design/
 identity.test.mjs
 shop.test.mjs
 node_modules/
@@ -11,3 +12,4 @@ node_modules/
 credentials*
 check.mjs
 prepare-data.mjs
+discovery.test.mjs

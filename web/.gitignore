@@ -3,6 +3,7 @@ dist/
 data/
 .local-db/
 .local-db-4/
+.local-db-design/
 .vercel/
 .env*
 *.pem

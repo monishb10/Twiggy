@@ -1,10 +1,12 @@
 import catalogue from './api/restaurants.js'
 import identity from './server/identity.js'
 import shop from './api/cart.js'
+import discover from './api/discover.js'
 
 function installApi(server) {
   server.middlewares.use((req, res, next) => {
     const path = req.url.split('?')[0]
+    if (path === '/api/discover') return discover(req, res)
     if (path === '/api/search' || path === '/api/cart') return shop(req, res)
     if (/^\/api\/(profile|auth\/(signup|login|logout)|eval\/token)$/.test(path))
       return identity(req, res)

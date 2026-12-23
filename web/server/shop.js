@@ -1,4 +1,4 @@
-import { restaurants, dishes } from '../api/restaurants.js'
+import { restaurants, dishes } from './catalogue.js'
 import { one } from './db.js'
 
 const places = new Map(restaurants.map(r => [r.id, r]))
@@ -47,13 +47,22 @@ function estimate(dish, restaurant, center) {
   return dish.prep_minutes + Math.ceil(km / 20 * 60)
 }
 
+function cityCenter(city) {
+  const local = restaurants.filter(r => lower(r.city) === city)
+  const mean = key => local.reduce((sum, r) => sum + r[key], 0) / local.length
+  return local.length ? { lat: mean('lat'), lng: mean('lng') } : null
+}
+
+export function menuWithEstimates(restaurant, menu) {
+  const center = cityCenter(lower(restaurant.city))
+  return menu.map(d => ({ ...d, eta_minutes: estimate(d, restaurant, center) }))
+}
+
 export function searchDishes(profile, filters) {
   const city = lower(filters.city || profile.city)
   if (!city) throw new ShopError('Select a city.')
   const matches = restrictions(profile, filters)
-  const local = restaurants.filter(r => lower(r.city) === city)
-  const mean = key => local.reduce((sum, r) => sum + r[key], 0) / local.length
-  const center = local.length ? { lat: mean('lat'), lng: mean('lng') } : null
+  const center = cityCenter(city)
   function numeric(key, fallback) {
     if (!filters[key]) return fallback
     const n = Number(filters[key])

@@ -20,13 +20,19 @@ handler as the deployed API.
 - `GET /api/restaurants/R001/menu` returns `{ restaurant, dishes }`.
   Unknown restaurant IDs return 404. Each dish keeps its official ID.
 
-React requests the menu when the page opens. The handler finds the restaurant
+The home page searches the city via `GET /api/discover` for guests and
+`GET /api/search` for signed-in customers. The guest endpoint reads only
+catalogue data. Results alternate among matching restaurants. Use
+`/#restaurants` for the directory or `/#menu/R001` to open a menu directly.
+The menu requests `?eta=1` for optional city estimates.
+The handler finds the restaurant
 by ID and selects dishes whose restaurant_id matches. The ID is also the React
 key, so two dishes with the same name stay separate.
 
 ## Accounts and food profiles
 
-Open **My food profile** on the menu to create an account. Passport checks
+Open **Log in** and choose **Create account**. Open **Account** to edit your
+profile after signing in. Passport checks
 passwords using bcrypt. Local development uses disk-backed PGlite in
 `web/.local-db`. Run only one local server using that directory at a time.
 Production requires a PostgreSQL connection in the server environment variable
