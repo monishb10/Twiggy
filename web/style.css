@@ -271,8 +271,8 @@ legend{padding:0;margin-bottom:9px}
 @media(min-width:800px){.authPage .stack,.authPage>p{max-width:63%}}
 @media(max-width:700px){.accountPaper.authPage{background:linear-gradient(135deg,#fff2e2,white 55%)}}
 
-/* An underlay behind the account workspace; inputs and reading surfaces stay opaque. */
-body:has(.accountScene){min-height:100vh;background-color:#292929;background-image:linear-gradient(rgb(0 0 0 / 48%),rgb(0 0 0 / 48%)),url('/account-table.webp');background-position:center;background-size:cover;background-attachment:fixed}
+/* A shared photo backdrop; inputs and reading surfaces stay opaque. */
+body{min-height:100vh;background-color:#292929;background-image:linear-gradient(rgb(0 0 0 / 48%),rgb(0 0 0 / 48%)),url('/account-table.webp');background-position:center;background-size:cover;background-attachment:fixed}
 body:has(.accountScene)>#root>header{background:white}
 .accountScene{min-height:calc(100svh - 180px);padding:6px 0 32px}
 .workspaceGrid{display:grid;grid-template-columns:clamp(190px,20vw,255px) minmax(0,1fr);gap:clamp(18px,3vw,38px);align-items:start}
@@ -304,3 +304,9 @@ body:has(.accountScene)>#root>header{background:white}
 .guestScene .authPage .stack,.guestScene .authPage>p{max-width:none}
 @media(max-width:960px){.profileForms{grid-template-columns:1fr;gap:0}}
 @media(max-width:700px){.workspaceGrid{display:flex;flex-direction:column;gap:12px}.accountRail{display:contents}.accountRail .accountLinks{order:0;margin:0;width:100%;justify-content:space-around}.workspaceGrid>.accountPaper{order:1;width:100%}.accountSummary{order:2;width:100%}.accountSummary dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.picks>div:last-child{grid-template-columns:1fr}.picks>div:last-child>a{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center}.picks img{height:54px}.picks b{margin:auto 0}.accountRail .accountLinks a{padding:7px 5px}.accountScene{padding-top:0}}
+
+.browsePaper,.results>h2,.results>p,.results>.more,main>p[role=alert]{background:white;border-radius:18px;padding:12px 18px}
+.browsePaper{padding:clamp(12px,1.6vw,22px);border-radius:26px}
+.browsePaper .directoryControls{margin-bottom:0}
+.results>h2{width:fit-content;max-width:100%}
+@media(max-width:700px){.browsePaper .hero{margin:-6px;border-radius:20px}.browsePaper .tabs{margin-top:12px}}

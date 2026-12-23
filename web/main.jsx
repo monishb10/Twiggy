@@ -211,6 +211,7 @@ function App() {
           : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
         </div>}
       </div> : <>
+      <div className="browsePaper">
       {menu ? <>
         <button className="back menuBack" onClick={()=>go('restaurants')}><ArrowLeft/>Restaurants in {city}</button>
         {place && <section className="menuHead">
@@ -241,6 +242,7 @@ function App() {
       {directory && <div className="directoryControls"><label>Sort <select value={sort} onChange={e=>setSort(e.target.value)}>{['Featured','Rating','Name'].map(s=><option key={s}>{s}</option>)}</select></label>
         <label>Cuisine <select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">All cuisines</option>{[...new Set((data || []).map(r=>r.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
         <label><input type="checkbox" checked={onlyOpen} onChange={e=>setOnlyOpen(e.target.checked)}/> Open now</label></div>}
+      </div>
       <div className={directory?'directoryLayout':'layout'}>
         <section className="results">
           <h2 id="matches" tabIndex="-1">{menu?'Menu':query?'Results for “'+query+'”':directory?'Restaurants in '+city:profile?'Dishes for you':'Explore dishes'}
