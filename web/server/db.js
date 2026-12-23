@@ -1,0 +1,28 @@
+import pg from 'pg'
+
+async function connect() {
+  let db
+  if (process.env.DATABASE_URL) {
+    db = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 3 })
+  } else {
+    if (process.env.VERCEL) throw new Error('Missing DATABASE_URL')
+    const { PGlite } = await import('@electric-sql/pglite')
+    db = new PGlite('.local-db')
+  }
+  await db.query(`CREATE TABLE IF NOT EXISTS food_users (
+    id uuid PRIMARY KEY, email text UNIQUE, password_hash text,
+    profile jsonb NOT NULL, created_at timestamptz DEFAULT now()
+  )`)
+  await db.query(`CREATE TABLE IF NOT EXISTS food_sessions (
+    digest text PRIMARY KEY, user_id uuid NOT NULL REFERENCES food_users(id),
+    expires_at timestamptz NOT NULL
+  )`)
+  return db
+}
+
+let connection
+export async function one(sql, params) {
+  connection ??= connect().catch(error => { connection = null; throw error })
+  const db = await connection
+  return (await db.query(sql, params)).rows[0]
+}

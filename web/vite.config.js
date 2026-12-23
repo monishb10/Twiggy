@@ -1,8 +1,11 @@
 import catalogue from './api/restaurants.js'
+import identity from './server/identity.js'
 
 function installApi(server) {
   server.middlewares.use((req, res, next) => {
     const path = req.url.split('?')[0]
+    if (/^\/api\/(profile|auth\/(signup|login|logout)|eval\/token)$/.test(path))
+      return identity(req, res)
     if (/^\/api\/restaurants(\/[^/]+\/menu)?\/?$/.test(path)) {
       return catalogue(req, res)
     }
@@ -11,6 +14,7 @@ function installApi(server) {
 }
 
 export default {
+  server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/.local-db/**'] } },
   plugins: [{
     name: 'catalogue',
     configureServer: installApi,

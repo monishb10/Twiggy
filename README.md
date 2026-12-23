@@ -24,6 +24,31 @@ React requests the menu when the page opens. The handler finds the restaurant
 by ID and selects dishes whose restaurant_id matches. The ID is also the React
 key, so two dishes with the same name stay separate.
 
+## Accounts and food profiles
+
+Open **My food profile** on the menu to create an account. Passport checks
+passwords using bcrypt. Local development uses disk-backed PGlite in
+`web/.local-db`. Run only one local server using that directory at a time.
+Production requires a PostgreSQL connection in the server environment variable
+`DATABASE_URL`. Tables are created on first use. Keep database files and
+environment files out of version control.
+
+- POST JSON with email and password to `/api/auth/signup` or `/api/auth/login`.
+  The browser receives an HttpOnly cookie. POST `/api/auth/logout` to revoke it.
+- POST to `/api/eval/token` with Content-Type application/json and this example body.
+
+```json
+{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":300}
+```
+
+Each call returns a fresh token. Use `Authorization: Bearer <token>` for GET or
+PUT `/api/profile`. PUT replaces the profile using the same fields plus optional
+`address`. Supported diets are veg, jain, eggetarian and nonveg. Both browser
+and bearer sessions expire in seven days. The session supplies the owner ID.
+
+From web, run `node identity.test.mjs http://127.0.0.1:4182` against the preview
+above. Each run creates synthetic database records.
+
 ## Deployment
 
 The original dataset and staged data are excluded from Git. Run

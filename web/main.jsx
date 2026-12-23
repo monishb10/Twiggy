@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import './style.css'
+import Account from './Account.jsx'
 
 function Dish({ dish }) {
   return (
@@ -44,6 +45,7 @@ function App() {
   return (
     <main>
       <header>✦ Twiggy Genie</header>
+      <Account />
       <section>
         <b>{restaurant.is_open ? 'Open now' : 'Closed'}</b>
         <h1>{restaurant.name}</h1>
