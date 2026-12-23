@@ -95,3 +95,27 @@ Deploy the entire `web` folder from the linked Vercel CLI project using
 `npx vercel --prod`. The functions need both JSON files in `web/data`.
 Uploading only dist or deploying a Git checkout without the data will fail.
 Run `node check.mjs https://twiggy-genie-brown.vercel.app` to verify production.
+
+## Customer pages and simulated checkout
+
+Browse dishes at `/`, restaurant cards at `/restaurants`, or a menu at
+`/restaurants/R001`. Direct links also work for `/profile`, `/settings`,
+`/cart`, `/orders`, and `/orders/:id`. Profile and food settings save only
+their own fields. Catalogue photos are generated illustrations of the 46 base
+dishes; portions and restaurant presentations can differ. All eligibility
+decisions continue to use the official catalogue records.
+
+Authenticated GET /api/orders lists the customer's history. Add ?id=<order id>
+to read a single order. POST JSON to the same endpoint with action "preview"
+to receive a five-minute confirmation. The "place" action requires that
+confirmation_id and confirmed: true. A total above ₹2,000 also requires
+confirmed_over_2000: true. The backend validates the cart, saves its line
+items and prices, and clears it atomically. A cart or profile edit invalidates
+its preview; repeating a successful submission returns the same receipt.
+
+The demo advances one status per elapsed minute. The "cancel" action accepts
+an order id until preparation begins (two minutes). Times are calculated from
+the persisted placement timestamp. No always-on timer is needed.
+
+Run `node orders.test.mjs http://127.0.0.1:4182` from web against a local
+preview. The test creates synthetic users and a simulated order.

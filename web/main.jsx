@@ -4,11 +4,18 @@ import { MapPin, UserRound, ShoppingBag, Search, ArrowLeft, ArrowRight, ChevronD
 import { Account, Auth } from './Account.jsx'
 import { Filters, Restaurant, Dish, Cart } from './Shop.jsx'
 import { api, Panel, cities, diets } from './ui.jsx'
-import { Mark, Feast } from './Artwork.jsx'
+import { Mark } from './Artwork.jsx'
+import {Orders, Checkout} from './Orders.jsx'
 import './style.css'
 
 const blank = { allergens:[] }
-const route = () => location.hash.slice(1)
+const route = () => {
+  const legacy = location.hash.slice(1)
+  if (/^(restaurants|menu\/R\d+)$/.test(legacy)) {
+    history.replaceState(null,'','/'+legacy.replace('menu/','restaurants/'))
+  }
+  return location.pathname.replace(/^\/|\/$/g,'').replace(/^restaurants\/(R\d+)$/,'menu/$1')
+}
 const cityFor = user => cities.find(c=>c.toLowerCase()===user?.profile.city.trim().toLowerCase())
 const menuPath = hash => /^menu\/R\d+$/.test(hash)
 
@@ -46,12 +53,18 @@ function App() {
   const [error,setError] = useState(null)
   const version = useRef(0)
   const heading = useRef(null)
+  const restoreScroll = useRef(null)
   const menu = menuPath(page)
   const directory = page === 'restaurants'
+  const browse = !page || menu || directory
+  const authPage = ['login','signup'].includes(page)
+  const [sort,setSort] = useState('Featured')
+  const [onlyOpen,setOnlyOpen] = useState(false)
+  const [cuisine,setCuisine] = useState('')
   const profile = user?.profile
   const count = cart?.items.reduce((n,i)=>n+i.quantity,0) || 0
   const close = () => { setPanel(''); setPending(null) }
-  const account = () => setPanel(user?'account':'auth')
+  const account = () => user ? go('settings') : setPanel('auth')
 
   function session(next) {
     version.current++
@@ -62,11 +75,22 @@ function App() {
     api('profile').then(session).catch(()=>setNotice('Could not restore your session. Log in to access your saved preferences.')).finally(()=>setReady(true))
     function navigate() {
       setPage(route()); setError(null); close()
-      window.scrollTo(0,0)
+      restoreScroll.current=history.state?.scrollY ?? null
+      if (restoreScroll.current===null) window.scrollTo(0,0)
       heading.current?.focus({preventScroll:true})
     }
-    window.addEventListener('hashchange', navigate)
-    return ()=>window.removeEventListener('hashchange',navigate)
+    function follow(e) {
+      const link=e.target.closest('a[href]')
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || link.target || link.origin!==location.origin || link.hash) return
+      e.preventDefault()
+      history.replaceState({...history.state,scrollY:window.scrollY,visible:document.querySelectorAll('.results .grid > *').length},'')
+      history.pushState(null,'',link.pathname+link.search)
+      navigate()
+    }
+    document.addEventListener('click',follow)
+    window.addEventListener('popstate',navigate)
+    window.addEventListener('hashchange',navigate)
+    return ()=>{document.removeEventListener('click',follow);window.removeEventListener('popstate',navigate);window.removeEventListener('hashchange',navigate)}
   },[])
 
   function reload() {
@@ -79,12 +103,12 @@ function App() {
 
   const params = new URLSearchParams({...filters,city,q:query})
   const url = menu ? 'restaurants/'+page.split('/')[1]+'/menu?eta=1'
-    : directory ? 'restaurants?city='+encodeURIComponent(city)
+    : directory ? 'restaurants?covers=1&city='+encodeURIComponent(city)
     : (user?'search?':'discover?')+params
   useEffect(()=>{
-    if (!ready) return
+    if (!ready || !browse) return
     let active = true
-    setResults(null); setLimit(12)
+    setResults(null); setLimit(Math.max(12,history.state?.visible || 0))
     api(url).then(data=>{
       if (!active) return
       if (data.restaurant) setCity(data.restaurant.city)
@@ -96,18 +120,21 @@ function App() {
       else setResults({url,error:err.message})
     })
     return ()=>{active=false}
-  },[ready,url,user,retry])
+  },[ready,browse,url,user,retry])
 
   const data = results?.url===url ? results.data : null
+  useEffect(()=>{
+    if (data && restoreScroll.current!==null) {window.scrollTo(0,restoreScroll.current);restoreScroll.current=null}
+  },[data])
   const place = data?.restaurant
-  const items = directory ? data?.filter(r=>(r.name+' '+r.cuisine).toLowerCase().includes(query.toLowerCase()))
+  const items = directory ? data?.filter(r=>(!onlyOpen || r.is_open) && (!cuisine || r.cuisine===cuisine) && (r.name+' '+r.cuisine).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>sort==='Rating'?b.rating-a.rating:sort==='Name'?a.name.localeCompare(b.name):0)
     : menu ? data?.dishes : data?.results
   function go(hash='') {
     if (hash===page) window.scrollTo(0,0)
-    else location.hash=hash
+    else {history.pushState(null,'','/'+hash.replace(/^menu\//,'restaurants/'));window.dispatchEvent(new PopStateEvent('popstate'))}
   }
   function reset() {
-    setText('');setQuery('');setFilters(blank);setLimit(12)
+    setText('');setQuery('');setFilters(blank);setLimit(12);setOnlyOpen(false);setCuisine('');setSort('Featured')
   }
   async function change(d, quantity) {
     if (!user) {setPending(d);setPanel('auth');return}
@@ -129,7 +156,7 @@ function App() {
   }
   const shop = {cart,change,busy:busy || !ready || (!!user&&!cart),loadError,error,reload}
   const cartProps = {shop,user,account}
-  const showCart = ()=>setPanel('cart')
+  const showCart = ()=>go('cart')
 
   return <>
     <a className="skip" href="#content" onClick={e=>{e.preventDefault();heading.current.focus()}}>Skip to content</a>
@@ -140,12 +167,28 @@ function App() {
           {cities.map(c=><option key={c}>{c}</option>)}
         </select>
       </label>
-      <button className="login" aria-label={user?'My account':'Log in'} onClick={account} disabled={!ready}><UserRound/><span>{user?'Account':'Log in'}</span></button>
+      <div className="navPages">
+        <a aria-current={!page?'page':undefined} href="/">Discover</a><a aria-current={directory||menu?'page':undefined} href="/restaurants">Restaurants</a>
+        <a aria-current={page.startsWith('orders')?'page':undefined} href="/orders">Orders</a>
+      </div>
+      <button className="login" aria-label={user?'My account':'Log in'} onClick={()=>go(user?'profile':'login')} disabled={!ready}><UserRound/><span>{user?'Account':'Log in'}</span></button>
       <button className="basket" aria-label={'Cart, '+count+' items'} onClick={showCart}><ShoppingBag/><span>Cart</span><b>{count}</b></button>
     </nav></header>
 
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
+      {!browse ? <div className="pageZone">
+        <div className="accountLinks">{[['profile','Profile'],['settings','Food settings'],['orders','Order history'],['cart','Cart']].map(([path,label])=>
+          <a key={path} aria-current={page.split('/')[0]===path?'page':undefined} href={'/'+path}>{label}</a>)}</div>
+        {!ready ? <p>Loading…</p> : page==='cart' ? <section className="accountPaper"><Cart {...cartProps}/><Checkout cart={cart} placed={id=>{reload();go('orders/'+id)}}/></section>
+        : !user ? <Auth key={page} page={page} close={()=>go()} onLogin={next=>{session(next);if(authPage){
+          const back=new URLSearchParams(location.search).get('return') || ''
+          go(/^\/(settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back.slice(1):'profile')
+        }}}/>
+        : page==='orders' || page.startsWith('orders/') ? <Orders key={page} id={page.split('/')[1]}/>
+        : ['settings','profile','login','signup'].includes(page) ? <Account key={page} section={page} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go()}}/>
+        : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
+      </div> : <>
       {menu ? <>
         <button className="back menuBack" onClick={()=>go('restaurants')}><ArrowLeft/>Restaurants in {city}</button>
         {place && <section className="menuHead">
@@ -155,7 +198,7 @@ function App() {
         </section>}
       </> : <>
         <section className="hero">
-          <Feast/>
+          <img className="heroFood" src="/food/mysore-masala-dosa.webp" alt=""/>
           <div className="intro">
             <h1>{directory?'Find restaurants':'Find dishes'}<span aria-hidden="true">.</span></h1>
             <p>{directory?'Explore every menu in '+city+'.':'Discover what’s cooking in '+city+'.'}</p>
@@ -173,7 +216,10 @@ function App() {
         {!directory && <Filters value={filters} set={setFilters} profile={profile} account={account}/>}
       </>}
 
-      <div className="layout">
+      {directory && <div className="directoryControls"><label>Sort <select value={sort} onChange={e=>setSort(e.target.value)}>{['Featured','Rating','Name'].map(s=><option key={s}>{s}</option>)}</select></label>
+        <label>Cuisine <select value={cuisine} onChange={e=>setCuisine(e.target.value)}><option value="">All cuisines</option>{[...new Set((data || []).map(r=>r.cuisine))].sort().map(c=><option key={c}>{c}</option>)}</select></label>
+        <label><input type="checkbox" checked={onlyOpen} onChange={e=>setOnlyOpen(e.target.checked)}/> Open now</label></div>}
+      <div className={directory?'directoryLayout':'layout'}>
         <section className="results">
           <h2 id="matches" tabIndex="-1">{menu?'Menu':query?'Results for “'+query+'”':directory?'Restaurants in '+city:profile?'Dishes for you':'Explore dishes'}
             {items && <small>{items.length}</small>}</h2>
@@ -189,13 +235,13 @@ function App() {
             {!directory && <p className="foot">City estimates include prep and travel to a city reference point. Please provide a delivery location for address-specific timing.</p>}
           </>}
         </section>
-        <aside><Cart {...cartProps}/></aside>
+        {!directory && <aside><Cart {...cartProps}/>{count>0 && <a className="primary cartPageLink" href="/cart">Review cart <ArrowRight/></a>}</aside>}
       </div>
+      </>}
     </main>
-    {user && cart && <button className="mobileCart" onClick={showCart}><ShoppingBag/>{count} {count===1?'item':'items'} · ₹{cart.total}<strong>View cart</strong><ArrowRight/></button>}
+    {browse && user && count>0 && <button className="mobileCart" onClick={showCart}><ShoppingBag/>{count} {count===1?'item':'items'} · ₹{cart.total}<strong>View cart</strong><ArrowRight/></button>}
     <div className="sr" role="status">{cart && count+(count===1?' item':' items')+' in cart, ₹'+cart.total}</div>
     {panel==='auth' && <Auth pending={pending} close={close} onLogin={next=>{session(next);setPanel(pending?'return':'')}}/>}
-    {panel==='account' && profile && <Account profile={profile} close={close} onSave={session} logout={()=>{session(null);close()}}/>}
     {panel==='cart' && <Panel title="Your cart" type="drawer" close={close}><Cart {...cartProps} close={close}/></Panel>}
     {panel==='return' && pending && <Panel close={close} title="Your selection">
       <h2>Your selection</h2><p>{diets[profile.diet]} · ₹{profile.budget} budget</p>

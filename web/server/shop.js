@@ -138,7 +138,7 @@ export async function changeCart(owner, method, input) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const user = await one('SELECT profile, cart FROM food_users WHERE id=$1', [owner])
     const { cart, next } = decideCartChange(user, method, input)
-    const updated = await one(`UPDATE food_users SET cart=$1
+    const updated = await one(`UPDATE food_users SET cart=$1, cart_revision=cart_revision+1, checkout=NULL
       WHERE id=$2 AND cart=$3 AND profile=$4 RETURNING id`,
       [JSON.stringify(cart), owner, JSON.stringify(user.cart), JSON.stringify(user.profile)])
     if (updated) return next

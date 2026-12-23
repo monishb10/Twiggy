@@ -230,3 +230,43 @@ legend{padding:0;margin-bottom:9px}
   .steps button{width:40px}
 }
 @media(max-width:370px){.feast{top:10px}.brand{font-size:17px}.facts{font-size:12px}}
+
+/* Compact food photography and direct-link customer pages. */
+.heroFood{position:absolute;inset:0 0 0 auto;width:40%;height:100%;object-fit:cover;object-position:50% 54%;mask-image:linear-gradient(90deg,transparent,#000 22%);pointer-events:none}
+.navPages,.accountLinks,.directoryControls{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.navPages{margin-left:auto;font-weight:700}
+.navPages a[aria-current],.accountLinks a:hover{color:var(--orange)}
+.login{margin-left:0}
+.directoryControls{margin-bottom:24px;gap:12px}
+.directoryControls label{display:flex;align-items:center;gap:7px;border:1px solid var(--edge);border-radius:22px;padding:6px 12px;font-size:14px}
+.directoryControls select{background:white;border:0}
+.directoryLayout .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 18px}
+.restaurantPhoto,.dishPhoto{display:block;width:100%;object-fit:cover;border-radius:12px}
+.restaurantPhoto{height:clamp(115px,12vw,158px);margin-bottom:11px}
+.directoryLayout .restaurant{padding:8px 8px 13px;background:white;border:1px solid var(--edge);border-radius:17px}
+.restaurant h3{margin:4px 0;color:var(--ink)}
+.dishPhoto{height:clamp(110px,12vw,151px);margin-bottom:10px}
+.cartPhoto{width:52px;height:47px;border-radius:8px;object-fit:cover;align-self:flex-start}
+.cartPageLink,.empty a.primary{display:inline-flex;align-items:center;justify-content:center;margin-top:12px}
+.pageZone{display:grid;grid-template-columns:minmax(150px,210px) minmax(0,760px);gap:32px;align-items:start}
+.accountLinks{flex-direction:column;align-items:stretch;gap:4px;padding:12px;border-radius:18px;background:#fff4e9}
+.accountLinks a{padding:9px 14px;font-weight:700}
+.accountPaper{border:1px solid var(--edge);border-radius:22px;padding:clamp(19px,4vw,38px);background:linear-gradient(155deg,#fffaf4,white 40%)}
+.accountPaper h1{font-size:clamp(28px,4vw,42px);margin-bottom:8px}
+.accountPaper h3,.accountPaper form,.checkout,.history h2{margin-top:16px}
+.accountPaper fieldset{border:0;padding:0}
+.accountPaper .stack{gap:16px}
+.accountPaper .cart{position:static}
+.checkout{border-top:1px solid var(--edge);padding-top:18px;display:grid;gap:10px}
+.inlineCheck{display:flex;align-items:center;gap:10px}
+.orderRow{display:flex;align-items:center;gap:14px;padding:18px 0;border-bottom:1px solid var(--edge)}
+.orderRow img{width:64px;height:54px;object-fit:cover;border-radius:10px}
+.orderRow div{flex:1}
+.history .empty{padding:24px}
+@media(max-width:900px){.directoryLayout .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.navPages{gap:12px}.shell nav,nav.shell{gap:14px}}
+@media(max-width:700px){nav.shell{height:auto;min-height:64px;flex-wrap:wrap;padding:10px 0 0;gap:10px}.navPages{order:5;width:100%;margin:0;border-top:1px solid var(--edge);justify-content:space-around;padding:8px 0;font-size:14px}.login{margin-left:auto}.directoryLayout .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.directoryLayout .restaurant{font-size:13px}.restaurant h3{font-size:16px}.pageZone{display:block}.accountLinks{flex-direction:row;margin-bottom:16px;gap:2px;padding:4px}.accountLinks a{font-size:13px;padding:8px}.heroFood{width:28%;opacity:.45}.hero .intro{position:relative;z-index:1}.orderRow{gap:8px}.orderRow img{width:44px;height:44px}}
+.accountLinks a[aria-current=page]{border-radius:10px;background:white;color:var(--orange);box-shadow:0 2px 8px #71451c12}
+.accountPaper.authPage{background:linear-gradient(90deg,#fffaf5 60%,transparent),url('/food/aloo-paratha.webp') right top/42% auto no-repeat,#fffaf5}
+.authPage .stack,.authPage>p{max-width:440px}
+@media(min-width:800px){.authPage .stack,.authPage>p{max-width:63%}}
+@media(max-width:700px){.accountPaper.authPage{background:linear-gradient(135deg,#fff2e2,white 55%)}}

@@ -5,8 +5,8 @@ import { login, authenticate, issueToken, setCookie } from './auth.js'
 
 const empty = { city: '', address: '', diet: 'veg', allergens: [], budget: 300 }
 
-function profile({ city, address = '', diet, allergens, budget }) {
-  if (typeof city !== 'string' || !city.trim() || city.length > 100 ||
+function profile({ city, address = '', diet, allergens, budget }, allowEmptyCity=false) {
+  if (typeof city !== 'string' || (!allowEmptyCity && !city.trim()) || city.length > 100 ||
       typeof address !== 'string' || address.length > 500 ||
       !['veg', 'jain', 'eggetarian', 'nonveg'].includes(diet) ||
       !Array.isArray(allergens) || allergens.length > 50 ||
@@ -36,7 +36,7 @@ export default async function identity(req, res) {
   const invalid = () => send(400, { error: 'Check your profile fields.' })
   try {
     const isProfile = path === '/api/profile'
-    if (isProfile ? !['GET','PUT'].includes(method) : method !== 'POST')
+    if (isProfile ? !['GET','PUT','PATCH'].includes(method) : method !== 'POST')
       return send(405, { error: 'Method not allowed' })
     const logout = path === '/api/auth/logout'
     if (req.headers.origin && !req.headers.authorization && path !== '/api/eval/token' &&
@@ -68,10 +68,23 @@ export default async function identity(req, res) {
       }
       const id = session.user_id
       if (method === 'GET')
-        return send(200, await one('SELECT id, profile FROM food_users WHERE id=$1', [id]))
+        return send(200, await one('SELECT id, email, profile FROM food_users WHERE id=$1', [id]))
+      if (method === 'PATCH') {
+        const allowed = ['city','address','diet','allergens','budget']
+        if (!Object.keys(body).length || Object.keys(body).some(key=>!allowed.includes(key))) return invalid()
+        for (let attempt=0; attempt<3; attempt++) {
+          const old = await one('SELECT profile FROM food_users WHERE id=$1',[id])
+          const next = profile({...old.profile,...body}, !Object.hasOwn(body,'city'))
+          if (!next) return invalid()
+          const updated = await one('UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 AND profile=$3 RETURNING id,email,profile',
+            [JSON.stringify(next),id,JSON.stringify(old.profile)])
+          if (updated) return send(200,updated)
+        }
+        return send(409,{error:'Profile changed. Refresh and try again.'})
+      }
       const data = profile(body)
       if (!data) return invalid()
-      return send(200, await one('UPDATE food_users SET profile=$1 WHERE id=$2 RETURNING id, profile',
+      return send(200, await one('UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 RETURNING id, email, profile',
         [JSON.stringify(data), id]))
     }
 

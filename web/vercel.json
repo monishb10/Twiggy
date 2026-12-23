@@ -3,6 +3,46 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/**/*.js": { "includeFiles": "data/*.json" }
-  }
+    "api/**/*.js": {
+      "includeFiles": "data/*.json"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/restaurants",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/restaurants/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/orders",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/orders/:id",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cart",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/signup",
+      "destination": "/index.html"
+    }
+  ]
 }

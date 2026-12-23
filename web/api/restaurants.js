@@ -30,9 +30,13 @@ export default function catalogue(req, res) {
   if (open !== null && open !== 'true' && open !== 'false') {
     return send(400, { error: 'Use is_open=true or is_open=false' })
   }
-  return send(200, restaurants.filter(place =>
+  const filtered = restaurants.filter(place =>
     (!city || place.city.toLowerCase() === city) &&
     (!cuisine || place.cuisine.toLowerCase() === cuisine) &&
     (open === null || place.is_open === (open === 'true'))
-  ))
+  )
+  if (!searchParams.has('covers')) return send(200,filtered)
+  const covers = new Map()
+  for (const dish of dishes) if (!covers.has(dish.restaurant_id)) covers.set(dish.restaurant_id,dish.name)
+  return send(200,filtered.map(place => ({ ...place, cover_dish: covers.get(place.id) })))
 }

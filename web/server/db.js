@@ -18,6 +18,14 @@ async function connect() {
     expires_at timestamptz NOT NULL
   )`)
   await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS cart jsonb NOT NULL DEFAULT '{}'::jsonb")
+  await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS cart_revision bigint NOT NULL DEFAULT 0")
+  await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS checkout jsonb")
+  await db.query(`CREATE TABLE IF NOT EXISTS food_orders (
+    id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES food_users(id),
+    items jsonb NOT NULL, total integer NOT NULL, placed_at timestamptz NOT NULL DEFAULT now(),
+    cancelled_at timestamptz
+  )`)
+  await db.query('CREATE INDEX IF NOT EXISTS food_orders_owner_date ON food_orders(user_id, placed_at DESC)')
   return db
 }
 

@@ -3,8 +3,8 @@ import { ArrowLeft, CheckCircle2, MapPin, Leaf, Wallet, LogOut, Eye, EyeOff } fr
 import { api, Panel, cities, options, diets, Select, Allergens } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 
-export function Auth({ close, onLogin, pending }) {
-  const [signup, setSignup] = useState(false)
+export function Auth({ close, onLogin, pending, page }) {
+  const [signup, setSignup] = useState(page === 'signup')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   const [show,setShow] = useState(false)
@@ -21,7 +21,8 @@ export function Auth({ close, onLogin, pending }) {
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
-  return <Panel title={signup ? 'Sign up' : 'Log in'} close={close} type="auth">
+  const Frame = page ? 'section' : Panel
+  return <Frame title={signup ? 'Sign up' : 'Log in'} {...(page ? {className:"accountPaper authPage"} : {close,type:"auth"})}>
     <Mark/>
     <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
     <p>{pending ? 'Return to ' + pending.name + ' after signing in.' : 'Save your food preferences and pick up your cart on any device.'}</p>
@@ -34,13 +35,17 @@ export function Auth({ close, onLogin, pending }) {
       {signup && <small>New profiles start with vegetarian food and a ₹300 budget. Change either in Account.</small>}
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>{busy?'Please wait…':signup?'Sign up':'Log in'}</button>
-      <button type="button" className="link" disabled={busy} onClick={()=>{setSignup(!signup);setError('')}}>{signup?'Already registered? Log in':'New here? Create account'}</button>
+      <button type="button" className="link" disabled={busy} onClick={()=>{if(page) {
+          const target=signup?'/login':'/signup'
+          const origin=new URLSearchParams(location.search).get('return') || (['login','signup'].includes(page)?'':location.pathname)
+          location.href=target+(origin?'?return='+encodeURIComponent(origin):'')
+        } else setSignup(!signup);setError('')}}>{signup?'Already registered? Log in':'New here? Create account'}</button>
       <button className="back" type="button" onClick={close}><ArrowLeft/>Back to browsing</button>
     </form>
-  </Panel>
+  </Frame>
 }
 
-export function Account({ profile, onSave, logout, close }) {
+export function Account({ profile, onSave, logout, section, email }) {
   const [avoid, setAvoid] = useState(profile.allergens)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -50,26 +55,31 @@ export function Account({ profile, onSave, logout, close }) {
     const data = Object.fromEntries(new FormData(e.currentTarget))
     setBusy(true); setSaved(false); setError('')
     try {
-      const user = await api('profile','PUT',{ ...data, budget:Number(data.budget), allergens:avoid })
+      const user = await api('profile','PATCH',{ ...data, ...(section==='settings' ? {budget:Number(data.budget),allergens:avoid} : {}) })
       onSave(user)
       setSaved(true)
     } catch (err) { setError(err.message) }
     finally { setBusy(false) }
   }
-  return <Panel title="My food profile" close={close} type="drawer">
-    <h2>My food profile</h2><p>Saved preferences apply to every search.</p>
+  const settings = section === 'settings'
+  return <section className="accountPaper">
+    <h1>{settings?'Food settings':'My profile'}</h1>
+    <p>{settings?'Your saved diet, allergens and budget apply when you order.':email || 'Delivery details'}</p>
     <form onSubmit={submit} onChange={()=>setSaved(false)}>
       <fieldset disabled={busy} className="stack">
+        {!settings && <>
         <h3><MapPin/>Delivery details</h3>
-        <Select label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
+        <Select label="City" aria-label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
           options={options([...new Set([...cities,profile.city].filter(Boolean))])}/>
         <label>Delivery address<textarea rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={profile.address} placeholder="House number, street and area"/></label>
+        </>}
+        {settings && <>
         <h3><Leaf/>Food preferences</h3>
         <Select label="Diet" name="diet" options={diets} defaultValue={profile.diet}/>
         <Allergens value={avoid} change={next=>{setSaved(false);setAvoid(next)}}/>
         <h3><Wallet/>Budget</h3>
-        <label>Cart budget (₹)<input name="budget" type="number" min="0" required defaultValue={profile.budget}/></label>
-        <button className="primary">{busy?'Please wait…':'Save profile'}</button>
+        <label>Cart budget (₹)<input name="budget" type="number" min="0" required defaultValue={profile.budget}/></label></>}
+        <button className="primary">{busy?'Please wait…':settings?'Save settings':'Save profile'}</button>
         {saved && <p role="status" className="success"><CheckCircle2/>Profile saved</p>}
         {error && <p role="alert">{error}</p>}
         <button type="button" className="back" onClick={async()=>{
@@ -79,5 +89,5 @@ export function Account({ profile, onSave, logout, close }) {
         }}><LogOut/>Log out</button>
       </fieldset>
     </form>
-  </Panel>
+  </section>
 }

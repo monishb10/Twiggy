@@ -1,6 +1,7 @@
 import React, {useState} from 'react'
 import { Plus, Minus, Trash2, Clock3, Star, Flame, ShoppingBag, ArrowRight, ChevronDown, SlidersHorizontal, X, Store, Utensils, Leaf, Wallet, ShieldCheck } from 'lucide-react'
 import {Panel, Select, Allergens, clean, names, diets, options, cuisines} from './ui.jsx'
+import {foodPhoto} from './photos.js'
 import {EmptyBag} from './Artwork.jsx'
 
 const controls = [
@@ -70,10 +71,11 @@ function Steps({item,change,busy}) {
 export function Dish({d,shop,menu=false,closed=false}) {
   const item = shop.cart?.items.find(i=>i.id===d.id)
   return <article className="dish">
+    <img className="dishPhoto" loading="lazy" src={foodPhoto(d.name)} alt=""/>
     <div className="spread"><span className={'diet '+d.veg_type}><i/>{names[d.veg_type]}{d.jain_friendly?' · Jain friendly':''}</span>
       <span className="rating"><Star/>{d.rating.toFixed(1)}</span></div>
     <h3>{d.name}</h3>
-    {!menu && <a className="place" href={'#menu/'+d.restaurant_id}><Store/>{d.restaurant}<ArrowRight/></a>}
+    {!menu && <a className="place" href={'/restaurants/'+d.restaurant_id}><Store/>{d.restaurant}<ArrowRight/></a>}
     <div className="facts"><span><Flame/>Spice {d.spice_level}/5</span>
       {!closed && <span><Clock3/>{d.eta_minutes} min · City estimate</span>}</div>
     <p className="allergy">{d.allergens.length ? 'Allergens: '+clean(d.allergens.join(', ')) : 'No allergens listed.'}</p>
@@ -86,7 +88,8 @@ export function Dish({d,shop,menu=false,closed=false}) {
 }
 
 export function Restaurant({r}) {
-  return <a className="restaurant" href={'#menu/'+r.id}>
+  return <a className="restaurant" href={'/restaurants/'+r.id}>
+    <img className="restaurantPhoto" loading="lazy" src={foodPhoto(r.cover_dish)} alt={r.cover_dish}/>
     <div className="spread"><span className="rating"><Star/>{r.rating.toFixed(1)}</span><span className={r.is_open?'open':''}>{r.is_open?'Open now':'Closed'}</span></div>
     <h3>{r.name}</h3><div className="spread"><span>{r.cuisine} · {r.city}</span><ArrowRight/></div>
   </a>
@@ -105,6 +108,7 @@ export function Cart({shop, user, account, close}) {
       {close && <button className="primary" onClick={close}>Back to browsing</button>}
     </div> : <>
       {cart.items.map(item=><div className="line" key={item.id}>
+        <img className="cartPhoto" loading="lazy" src={foodPhoto(item.name)} alt=""/>
         <div className="spread"><strong>{item.name}</strong><b>₹{item.price*item.quantity}</b></div>
         <small>{item.restaurant} · ₹{item.price} each</small>
         <div className="spread"><Steps item={item} change={change} busy={busy}/>
