@@ -73,6 +73,7 @@ export function searchDishes(profile, filters) {
   const minRating = numeric('min_rating', 0)
   const spice = numeric('spice_level', null)
   const maxEta = numeric('max_eta', Infinity)
+  const minSpice = numeric('min_spice',0), maxSpice = numeric('max_spice',5)
   const results = []
   for (const d of dishes) {
     const r = places.get(d.restaurant_id)
@@ -80,6 +81,7 @@ export function searchDishes(profile, filters) {
     if (filters.cuisine && lower(r.cuisine) !== lower(filters.cuisine)) continue
     if (!lower(d.name + ' ' + r.name).includes(lower(filters.q || ''))) continue
     if (d.price > maxPrice || d.rating < minRating || (spice !== null && d.spice_level !== spice)) continue
+    if (d.spice_level < minSpice || d.spice_level > maxSpice) continue
     const eta_minutes = estimate(d, r, center)
     if (eta_minutes <= maxEta)
       results.push({ ...d, restaurant: r.name, cuisine: r.cuisine, eta_minutes })
@@ -111,12 +113,17 @@ export function decideCartChange(user, method, input) {
   if (!menu.has(id)) throw new ShopError('Unknown dish.', 404)
   const cart = { ...user.cart }
   if (method === 'PUT' && input.quantity === undefined) throw new ShopError('Quantity required.')
-  if (method !== 'POST' && !cart[id]) throw new ShopError('Dish is not in your cart.', 404)
+  if (method === 'SWAP') {
+    const old = input.replace_id
+    if (!cart[old] || old === id || cart[old] !== quantity)
+      throw new ShopError('Original quantity changed or invalid swap. Review your cart.', 409)
+    delete cart[old]
+  } else if (method !== 'POST' && !cart[id]) throw new ShopError('Dish is not in your cart.', 404)
   if (method === 'DELETE') delete cart[id]
   else {
     if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 999)
       throw new ShopError('Quantity must be between 1 and 999.')
-    cart[id] = method === 'POST' ? (cart[id] || 0) + quantity : quantity
+    cart[id] = method === 'PUT' ? quantity : (cart[id] || 0) + quantity
     if (cart[id] > 999) throw new ShopError('Maximum quantity is 999.')
   }
   const next = viewCart({ ...user, cart })
@@ -125,6 +132,8 @@ export function decideCartChange(user, method, input) {
     const combined = restrictions(user.profile, input)
     if (!eligible(menu.get(id), combined))
       throw new ShopError('Dish unavailable or conflicts with your preferences.', 409)
+    if (input.filters && !searchDishes(user.profile, input.filters).results.some(d=>d.id===id))
+      throw new ShopError('That dish does not match your current search restrictions.', 409)
     if (next.total > next.budget)
       throw new ShopError(`Proposed total ₹${next.total} exceeds your ₹${next.budget} budget. Change the quantity or save a new budget.`,
         409, { proposed_total: next.total, ...viewCart(user) })

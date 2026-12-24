@@ -1,0 +1,16 @@
+.genieGrid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
+.genieChat{background:white;padding:clamp(16px,3vw,32px);border-radius:24px;min-width:0}
+.genieChat h1{font-size:30px;display:flex;align-items:center;gap:10px}
+.genieChat h1 svg,.genieChat summary{color:var(--orange)}
+.genieLog{height:clamp(300px,52svh,680px);overflow:auto;overflow-wrap:anywhere;margin:16px 0;padding:14px 6px;border-block:1px solid var(--edge)}
+.genieLog .chip{white-space:normal;text-align:left;height:auto;padding:10px;margin-top:10px}
+.genieLog article{margin-bottom:18px}
+.genieLog .question{width:fit-content;max-width:90%;margin:0 0 12px auto;border-radius:16px 16px 2px 16px;background:#fff0df;padding:10px 16px}
+.genieOption{padding:12px;margin:10px 0;border-radius:14px;background:#fffaf5;border:1px solid var(--edge)}
+.genieChat details{font-size:14px;margin:10px 0}
+.genieChat summary{cursor:pointer}
+.genieChat form,.genieBill>div{display:flex;justify-content:space-between;gap:12px}
+.genieChat input{min-width:0;flex:1;padding:12px;border:1px solid #baafa9;border-radius:14px;font:inherit}
+.genieBill>div{margin:12px 0}
+.genieGrid .cart .primary{margin-top:14px}
+@media(max-width:800px){.genieGrid{grid-template-columns:1fr}.genieLog{height:42svh}.navPages{gap:10px;font-size:14px;justify-content:space-between}}

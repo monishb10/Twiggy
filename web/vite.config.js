@@ -1,13 +1,19 @@
 import orders from './api/orders.js'
 import mcp from './api/mcp.js'
+import genie from './api/genie.js'
+import { loadEnv } from 'vite'
 import catalogue from './api/restaurants.js'
 import identity from './server/identity.js'
 import shop from './api/cart.js'
 import discover from './api/discover.js'
 
 function installApi(server) {
+  const env = loadEnv(server.config.mode, process.cwd(), 'GEMINI_')
   server.middlewares.use((req, res, next) => {
     const path = req.url.split('?')[0]
+    if (path === '/api/genie') return genie(req,res,{
+      endpoint:'http://127.0.0.1:' + req.socket.localPort + '/mcp', key:env.GEMINI_API_KEY
+    })
     if (path === '/mcp') return mcp(req, res)
     if (path === '/api/orders') return orders(req,res)
     if (path === '/api/discover') return discover(req, res)

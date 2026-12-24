@@ -13,3 +13,4 @@ credentials*
 check.mjs
 prepare-data.mjs
 discovery.test.mjs
+*.test.mjs

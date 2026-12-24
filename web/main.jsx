@@ -8,6 +8,7 @@ import { Mark } from './Artwork.jsx'
 import {Orders, Checkout} from './Orders.jsx'
 import {AccountSummary, MatchingDishes} from './AccountExtras.jsx'
 import './style.css'
+import { Genie } from './Genie.jsx'
 
 const blank = { allergens:[] }
 const route = () => {
@@ -59,14 +60,14 @@ function App() {
   const directory = page === 'restaurants'
   const browse = !page || menu || directory
   const authPage = ['login','signup'].includes(page)
-  const privatePage = ['profile','settings','cart','orders'].includes(page) || page.startsWith('orders/')
+  const privatePage = ['genie','profile','settings','cart','orders'].includes(page) || page.startsWith('orders/')
   useEffect(()=>{
     if (!ready) return
     let destination
     if (!user && privatePage) destination='/login?return='+encodeURIComponent('/'+page)
     if (user && authPage) {
       const back=new URLSearchParams(location.search).get('return') || ''
-      destination=/^\/(settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
+      destination=/^\/(genie|settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
     }
     if (destination) {
       history.replaceState(null,'',destination)
@@ -186,6 +187,7 @@ function App() {
         </select>
       </label>
       <div className="navPages">
+        <a aria-current={page==='genie'?'page':undefined} href="/genie">Genie</a>
         <a aria-current={!page?'page':undefined} href="/">Discover</a><a aria-current={directory||menu?'page':undefined} href="/restaurants">Restaurants</a>
         <a aria-current={page.startsWith('orders')?'page':undefined} href="/orders">Orders</a>
       </div>
@@ -198,6 +200,7 @@ function App() {
       {!browse ? <div className={'accountScene '+(!user?'guestScene':'')}>
         {!ready ? <p role="status">Loading account…</p>
         : !user ? <Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
+        : page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
             <div className="accountLinks">{[['profile','My profile'],['settings','Food preferences'],['orders','Order history'],['cart','Cart']].map(([path,label])=>

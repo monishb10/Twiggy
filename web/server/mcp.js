@@ -10,6 +10,12 @@ const restrictions = {
   diet: z.enum(['veg','jain','eggetarian','nonveg']).optional(),
   allergens: z.array(text).optional()
 }
+const bounds = {
+  city: text.optional(), max_price: int.nonnegative().optional(), max_eta: int.nonnegative().optional(),
+  min_spice: int.min(0).max(5).optional(), max_spice: int.min(0).max(5).optional()
+}
+const query = filters => Object.fromEntries(Object.entries(filters).map(([k,v]) =>
+  [k, typeof v === 'number' ? String(v) : v]))
 const dish = z.object({
   id: text, restaurant_id: text, name: text, price: int, veg_type: z.enum(['veg','egg','nonveg']),
   jain_friendly: z.boolean(), allergens: z.array(text), spice_level: int, eta_minutes: int, rating: z.number()
@@ -47,18 +53,15 @@ export function createTools(owner) {
   }
 
   tool('search_restaurants', 'Find open restaurants by dish or restaurant name (q). Saved restrictions and budget always apply. Prices in INR, ETA in minutes. Continue with next_offset if present.' + catalogueNote, {
-    ...restrictions, q: text.optional(), city: text.optional(), cuisine: text.optional(),
-    spice_level: int.min(0).max(5).optional(), max_price: int.nonnegative().optional(),
-    min_rating: z.number().min(0).max(5).optional(), max_eta: int.nonnegative().optional(),
+    ...restrictions, ...bounds, q: text.optional(), cuisine: text.optional(),
+    spice_level: int.min(0).max(5).optional(), min_rating: z.number().min(0).max(5).optional(),
     offset: int.nonnegative().default(0)
   }, {
     ...eta, total_matches: int, next_offset: int.optional(),
     results: z.array(dish.extend({ restaurant: text, cuisine: text }))
   }, async ({ offset, ...filters }) => {
     // Match the website's query-string representation, including zero values.
-    for (const key of Object.keys(filters))
-      if (typeof filters[key] === 'number') filters[key] = String(filters[key])
-    const { results } = searchDishes((await user()).profile, filters)
+    const { results } = searchDishes((await user()).profile, query(filters))
     const end = offset + 30
     return { results: results.slice(offset, end), total_matches: results.length,
       next_offset: end < results.length ? end : undefined, eta_basis: 'City estimate' }
@@ -74,9 +77,14 @@ export function createTools(owner) {
         dishes: menuWithEstimates(restaurant, dishes.filter(d => d.restaurant_id === restaurant_id)) }
     })
 
-  tool('add_to_cart', 'Increment the existing quantity by quantity (default 1). Each call adds again. Use a matching dish from search_restaurants and repeat any one-time restrictions.',
-    { dish_id: text, quantity: int.min(1).max(999).default(1), ...restrictions }, cart,
-    async args => balance(await changeCart(owner, 'POST', args)))
+  tool('add_to_cart', 'Default increment adds quantity (default 1) again. set changes an existing line to a final quantity. remove deletes it. swap replaces replace_id atomically with dish_id using the original quantity. Repeat any one-time restrictions.',
+    { dish_id: text, quantity: int.min(1).max(999).default(1), ...restrictions, ...bounds,
+      operation: z.enum(['increment','set','remove','swap']).default('increment'), replace_id: text.optional() }, cart,
+    async ({operation, ...args}) => {
+      const method = {increment:'POST',set:'PUT',remove:'DELETE',swap:'SWAP'}[operation]
+      const filters = Object.keys(bounds).some(k=>args[k] !== undefined) ? query(args) : undefined
+      return balance(await changeCart(owner, method, {...args, filters}))
+    })
   tool('view_cart', 'Show saved quantities, unit prices, total and remaining budget in INR.',
     {}, cart, async () => balance(viewCart(await user())))
   tool('preview_order', 'Review exact items and INR total with the user. Replaces any previous preview. Ask for separate approval above ₹2,000.',

@@ -1,5 +1,42 @@
 # Twiggy Genie catalogue
 
+## Genie web chat
+
+Open `/genie` after signing in. The server uses the customer's existing
+HTTP-only session as a bearer on the fixed MCP URL. Vite uses the local
+loopback port. Production uses `https://twiggy-genie-brown.vercel.app/mcp`.
+There is no evaluation account in this path.
+
+Set `GEMINI_API_KEY` in ignored `web/.env.local` and restart Vite. Add the
+same server variable to the twiggy-genie Vercel project in Production
+and redeploy. Never use a VITE_ prefix. The default Gemini model is
+`gemini-3.1-flash-lite`. Without the key the page labels its limited
+command mode. Try "Find dosa", "Add the first one", "make it two",
+"preview order", "yes", or "reset". Reset clears chat and temporary filters.
+With Gemini enabled, recent turns, shown dishes, cart lines and filters
+are sent to Google for function calling. Do not put secrets in messages.
+
+Each customer has one conversation with up to 12 recent turns in Neon.
+A version check consumes each displayed turn once. Preview IDs stay on the
+server. A separate yes is needed above ₹2,000. Quantity changes use set,
+while the MCP default remains increment. Swap validates the combined cart
+before writing. After an uncertain write, Genie reads the cart again.
+
+Run from web with the local server started on the indicated port.
+The conversation test creates website accounts and simulated orders.
+
+```powershell
+node gemini.test.mjs
+node genie.test.mjs http://127.0.0.1:4182
+```
+
+The first test uses Google SDK response fixtures only. The second uses
+the running chat and MCP servers. It uses the hosted model only if the
+server key is configured. Each final NDJSON event includes turn.ms,
+turn.toolCount, turn.trace (name, ms, ok) and turn.usage by provider phase.
+Sum the reported total per phase. Missing usage is unknown, never an
+estimated token count. Server latency includes authentication and tools.
+
 ## Connect an assistant via MCP
 
 Use Streamable HTTP at `https://twiggy-genie-brown.vercel.app/mcp`. Each
