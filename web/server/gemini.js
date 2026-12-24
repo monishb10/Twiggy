@@ -2,7 +2,8 @@ import { GoogleGenAI } from '@google/genai'
 import { z } from 'zod'
 
 const plan = z.object({
-  action:z.enum(['search','add','set','remove','swap','cart','preview','track','clarify']),
+  action:z.enum(['search','add','set','remove','swap','cart','preview','track','clarify','restaurants','menu','greet','help','dish_details']),
+  restaurant_name:z.string().optional(), cuisine:z.string().optional(),
   query:z.string().optional(), dish_id:z.string().optional(), replace_id:z.string().optional(),
   quantity:z.number().int().min(1).max(999).optional(),
   city:z.string().optional(), diet:z.enum(['veg','jain','eggetarian','nonveg']).optional(),
@@ -13,7 +14,7 @@ const plan = z.object({
 const { $schema, ...parametersJsonSchema } = z.toJSONSchema(plan)
 const tools = [{ functionDeclarations:[{
   name:'request_food_action', parametersJsonSchema,
-  description:'Choose one food action. query is a literal dish or restaurant substring only. Use dish_id from shown dishes or cart. For swap use replace_id for original and query for replacement. Use set for final quantities. Include only new restrictions. Spicy means min_spice 4. No checkout approval is possible.'
+  description:'Choose one food action. Use restaurants to list places, menu for a named place, search for dishes, dish_details for questions about a dish, greet or help for conversation. query is ONLY a dish name or dish substring. Put a requested restaurant name in restaurant_name and cuisine in cuisine. Omit query for broad food requests, prices and city names. Use dish_id from shown dishes or cart. For swap use replace_id for original and query for replacement. Use set for final quantities. Include only new restrictions. Spicy means min_spice 4. No checkout approval is possible.'
 }]}]
 
 export function gemini(key, usage) {

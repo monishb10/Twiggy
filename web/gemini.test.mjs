@@ -40,3 +40,16 @@ try {
   assert.equal(usage.reply.total,50)
   console.log('PASS Google SDK fixture: function call, streamed chunks, usage, no model approval')
 } finally {globalThis.fetch=original}
+
+// Even a mistaken planner with the last recommendation in context cannot authorize a write.
+for (const proposed of ['add','set','remove','swap','preview','place_order','cancel_order']) {
+  for (const message of ['hi','What happens when I add this?', 'Is the second one vegetarian?', 'the second one']) {
+    const calls=[]
+    const state={shown:[{id:'D0008',name:'Masala Dosa',allergens:[]}]}
+    await respond({state,message,city:'Bengaluru',cart:{items:[],total:0},
+      model:{choose:async()=>({action:proposed,dish_id:'D0008'})}, write:()=>{},
+      call:async name=>{calls.push(name)}})
+    assert.deepEqual(calls,[],message+' / '+proposed)
+  }
+}
+console.log('PASS greeting, informational and ambiguous turns cannot authorize planner writes')

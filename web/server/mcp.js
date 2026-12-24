@@ -52,17 +52,38 @@ export function createTools(owner) {
     })
   }
 
-  tool('search_restaurants', 'Find open restaurants by dish or restaurant name (q). Saved restrictions and budget always apply. Prices in INR, ETA in minutes. Continue with next_offset if present.' + catalogueNote, {
+  tool('search_restaurants', 'Find eligible dishes or list distinct open restaurants. Use match_field to scope q. Set group_by_restaurant to get restaurant summaries across all matches. Saved restrictions and budget always apply. Prices in INR, ETA in minutes. Continue with next_offset if present.' + catalogueNote, {
     ...restrictions, ...bounds, q: text.optional(), cuisine: text.optional(),
+    match_field: z.enum(['dish','restaurant']).optional(), restaurant_id: text.optional(),
+    group_by_restaurant: z.boolean().optional(), cheapest_first: z.boolean().optional(),
     spice_level: int.min(0).max(5).optional(), min_rating: z.number().min(0).max(5).optional(),
     offset: int.nonnegative().default(0)
   }, {
     ...eta, total_matches: int, next_offset: int.optional(),
+    restaurants: z.array(z.object({id:text, name:text, city:text, cuisine:text,
+      rating:z.number(), from_price:int, matching_dishes:int})).optional(),
     results: z.array(dish.extend({ restaurant: text, cuisine: text }))
-  }, async ({ offset, ...filters }) => {
+  }, async ({ offset, group_by_restaurant, cheapest_first, ...filters }) => {
     // Match the website's query-string representation, including zero values.
     const { results } = searchDishes((await user()).profile, query(filters))
+    if (cheapest_first) results.sort((a,b) => a.price-b.price || b.rating-a.rating)
     const end = offset + 30
+    if (group_by_restaurant) {
+      const groups = new Map()
+      for (const d of results) {
+        let group = groups.get(d.restaurant_id)
+        if (!group) {
+          const {id,name,city,cuisine,rating} = restaurants.find(r => r.id === d.restaurant_id)
+          group = {id,name,city,cuisine,rating,from_price:d.price,matching_dishes:0}
+          groups.set(id,group)
+        }
+        group.from_price = Math.min(group.from_price,d.price)
+        group.matching_dishes++
+      }
+      const rows = [...groups.values()]
+      return {results:[], restaurants:rows.slice(offset,end), total_matches:rows.length,
+        next_offset:end<rows.length ? end : undefined, eta_basis:'City estimate'}
+    }
     return { results: results.slice(offset, end), total_matches: results.length,
       next_offset: end < results.length ? end : undefined, eta_basis: 'City estimate' }
   })

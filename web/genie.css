@@ -14,3 +14,5 @@
 .genieBill>div{margin:12px 0}
 .genieGrid .cart .primary{margin-top:14px}
 @media(max-width:800px){.genieGrid{grid-template-columns:1fr}.genieLog{height:42svh}.navPages{gap:10px;font-size:14px;justify-content:space-between}}
+
+.genieLog article > p { white-space: pre-line; }

@@ -1,0 +1,112 @@
+import { dishes, restaurants } from './catalogue.js'
+
+const cuisines = [...new Set(restaurants.map(r => r.cuisine))]
+const baseNames = dishes.map(d => d.name.toLowerCase().split(' (')[0])
+const dishTerms = [...new Set([...baseNames, ...baseNames.flatMap(n => n.split(' '))])]
+  .filter(n => n.length > 2 && !['veg','dum'].includes(n)).sort((a,b) => b.length-a.length)
+const ordinals = ['first','second','third','fourth','fifth']
+const normalize = value => value.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+const contains = (s, term) => (' '+normalize(s)+' ').includes(' '+normalize(term)+' ')
+
+export function ordinalIndex(s) {
+  const position = s.match(/\b(?:option|number|item)\s+([1-9])\b|\b([1-9])(?:st|nd|rd|th)\b/i)
+  return position ? Number(position[1] || position[2])-1 : ordinals.findIndex(word => contains(s,word))
+}
+
+export function namedRestaurant(s) {
+  return restaurants.find(r => contains(s,r.name) || contains(s,r.id))
+}
+
+export function dishQuery(s) {
+  const food = s.replace(/\b(?:no|without|avoid|allergic to)\s+(?:peanuts?|tree nuts?|eggs?|dairy|gluten|soy|shellfish)\b|\b(?:peanut|egg)[ -]free\b/gi,'')
+  return dishTerms.find(term => contains(food,term))
+}
+
+function basicDishText(s) {
+  const name = s.match(/^(?:please )?(?:find|search for|show|suggest|recommend)(?: me)? (.+?)(?: (?:in|under|below|within|for|without) |[?.!]|$)/i)?.[1]?.trim()
+  if (name && !/\b(?:food|dishes|dish|options|something|anything|meals?|restaurants?|breakfast|lunch|dinner|spicy|vegetarian|budget|affordable)\b/i.test(name))
+    return name
+}
+
+export function showDishDetails(s, shown, write, suggestedId) {
+  const index = ordinalIndex(s)
+  const named = shown.filter(d => contains(s,d.name) || contains(s,d.id))
+  const dish = index >= 0 ? shown[index] : named.length === 1 ? named[0] :
+    shown.find(d => d.id === suggestedId) || (shown.length === 1 && shown[0])
+  if (!dish) return write('Which dish do you mean? You can use its name or number in the results.')
+  const allergens = dish.allergens.length ? 'Listed allergens: '+dish.allergens.join(', ')+'.' : 'No allergens are listed.'
+  write(dish.name+' at '+dish.restaurant+' costs ₹'+dish.price+'. It is '+dish.veg_type+
+    ', spice '+dish.spice_level+'/5. '+allergens+' Estimated delivery: '+dish.eta_minutes+' minutes (city estimate).')
+}
+
+// Use the authenticated MCP search for every recommendation, including menus.
+export async function browse({s,p,state,filters,call,model,write}) {
+  const previous = state.browse || {}
+  const refinement = /^(?:actually\s+)?(?:under|below|within|up to|less than|cheaper|budget friendly for|make that)\b/i.test(s)
+  const scope = refinement ? {...previous} : {}
+  const menu = /\bmenu\b/i.test(s) || p.action === 'menu'
+  const listPlaces = /\b(restaurants?|places? to eat|where (?:can i|to) (?:eat|find|get|order))\b/i.test(s)
+  const named = namedRestaurant(s)
+  const index = ordinalIndex(s)
+  const referencedPlace = index >= 0 && state.places?.[index] && /\b(open|rating|cuisine|serve|menu|restaurant)\b/i.test(s)
+  let place = named || (referencedPlace ? state.places[index] : undefined)
+  if (menu && !place) {
+    if (index >= 0) place = state.places?.[index]
+    else if (p.restaurant_name) place = namedRestaurant(p.restaurant_name)
+    else if (/^(?:(?:show|view|open)(?: me)? )?(?:its |their |the )?menu[?!.]?$/i.test(s))
+      place = restaurants.find(r => r.id === previous.restaurant_id)
+    if (!place) return write('Which restaurant’s menu would you like? Give its name or its number in the restaurant list.')
+  }
+  // Remove the restaurant name before looking for a dish such as dosa or biryani.
+  const foodText = named ? s.toLowerCase().replace(named.name.toLowerCase(),'').replace(named.id.toLowerCase(),'') : s
+  const cuisine = cuisines.find(c => contains(foodText,c)) || p.cuisine
+  const textWithoutCuisine = cuisine && listPlaces ? foodText.toLowerCase().replace(cuisine.toLowerCase(),'') : foodText
+  const literal = dishQuery(textWithoutCuisine)
+  const requestedName = s.match(/\b(?:restaurants?|places) (?:named|called)\s+(.+?)(?:\s+in\s+|[?.!]|$)/i)?.[1] || p.restaurant_name
+  const nameSearch = !place && requestedName && listPlaces && (!literal || /\b(?:named|called)\b/i.test(s))
+  if (!refinement) {
+    scope.group = !menu && !place && (listPlaces || (!literal && p.action === 'restaurants'))
+    scope.match_field = nameSearch ? 'restaurant' : 'dish'
+    const served = s.match(/\b(?:serve|serves|serving|offer|offering)\s+(.+?)(?:\s+(?:in|under|below|within)\s+|[?.!]|$)/i)?.[1]
+    const inferredDish = place || menu ? '' : served || p.query || (listPlaces ? '' : basicDishText(s))
+    scope.q = nameSearch ? requestedName : literal || inferredDish || ''
+    scope.restaurant_id = place?.id
+    scope.cuisine = cuisine
+  }
+  scope.cheapest = /budget[- ]friendly|cheapest|affordable/i.test(s) || !!scope.cheapest
+  if (menu && place && !named) scope.q = ''
+  const args = {...filters, q:scope.q, match_field:scope.match_field || 'dish',
+    cuisine:scope.cuisine, restaurant_id:scope.restaurant_id, group_by_restaurant:!!scope.group,
+    cheapest_first:scope.cheapest}
+  let intro = ''
+  if (place) {
+    const {restaurant} = await call('get_menu',{restaurant_id:place.id})
+    intro = restaurant.name+' · '+restaurant.cuisine+' · '+restaurant.city+' · rating '+restaurant.rating+'/5 · '+
+      (restaurant.is_open ? 'open.' : 'closed.')
+  }
+  const data = await call('search_restaurants',args)
+  state.browse = scope
+  // There are at most 20 restaurants per city in this catalogue (one MCP page).
+  const places = data.restaurants || []
+  if (/\b(best|top|highest[- ]rated)\b/i.test(s)) places.sort((a,b) => b.rating-a.rating)
+  state.places = places.slice(0,5)
+  state.shown = data.results.slice(0,5)
+  if (scope.group) {
+    if (!state.places.length) return write('No open restaurants match those preferences in '+filters.city+'.')
+    return write(data.total_matches+' matching restaurants in '+filters.city+'.\n'+state.places.map((r,i) => (i+1)+'. '+r.name+' · '+r.cuisine+' · '+r.city+
+      ' · rating '+r.rating+'/5 · matching dishes from ₹'+r.from_price).join('\n')+
+      '\nYou can ask for the menu of any restaurant in this list.')
+  }
+  if (!state.shown.length) return write([intro,'No matching dishes. You can adjust the search filters.'].filter(Boolean).join(' '))
+  if (intro) return write(intro+' Here are matching dishes from its menu.')
+  if (literal || refinement && scope.q)
+    return write('Here are '+state.shown.length+' matching dish'+(state.shown.length===1?'':'es')+' in '+filters.city+'.')
+  if (model) {
+    try { return await model.explain({matches:state.shown,filters,eta_basis:'City estimate'},write) }
+    catch (error) {
+      if (!(error.status===429 || error.status>=500 || error.name==='AbortError')) throw error
+      write('Gemini summary unavailable. ')
+    }
+  }
+  write('Here are your matches. Times are city estimates.')
+}

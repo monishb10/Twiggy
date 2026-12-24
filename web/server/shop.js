@@ -79,7 +79,10 @@ export function searchDishes(profile, filters) {
     const r = places.get(d.restaurant_id)
     if (lower(r.city) !== city || !eligible(d, matches)) continue
     if (filters.cuisine && lower(r.cuisine) !== lower(filters.cuisine)) continue
-    if (!lower(d.name + ' ' + r.name).includes(lower(filters.q || ''))) continue
+    if (filters.restaurant_id && r.id !== filters.restaurant_id) continue
+    const names = { dish: d.name, restaurant: r.name }
+    const name = names[filters.match_field] ?? (d.name + ' ' + r.name)
+    if (!lower(name).includes(lower(filters.q || ''))) continue
     if (d.price > maxPrice || d.rating < minRating || (spice !== null && d.spice_level !== spice)) continue
     if (d.spice_level < minSpice || d.spice_level > maxSpice) continue
     const eta_minutes = estimate(d, r, center)
