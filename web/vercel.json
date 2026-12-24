@@ -8,6 +8,7 @@
     }
   },
   "rewrites": [
+    { "source": "/mcp", "destination": "/api/mcp" },
     {
       "source": "/restaurants",
       "destination": "/index.html"

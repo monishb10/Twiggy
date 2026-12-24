@@ -1,5 +1,58 @@
 # Twiggy Genie catalogue
 
+## Connect an assistant via MCP
+
+Use Streamable HTTP at `https://twiggy-genie-brown.vercel.app/mcp`. Each
+request requires an Authorization bearer header. Website cookies alone
+return 401. Each evaluation token creates a separate test customer.
+
+### Windows PowerShell and [MCP Inspector](https://github.com/modelcontextprotocol/inspector)
+
+Run in a private terminal with Node 24. This puts the authorization value
+on the clipboard without printing it. Avoid clipboard history or sync.
+
+```powershell
+Set-Location D:\Twiggy\web
+$site = 'https://twiggy-genie-brown.vercel.app'
+$body = @{ diet='veg'; allergens=@('peanut'); city='Bengaluru'; budget=300 } | ConvertTo-Json
+$session = Invoke-RestMethod -Method Post -Uri "$site/api/eval/token" -ContentType 'application/json' -Body $body
+Set-Clipboard -Value ("Bearer " + $session.token)
+Remove-Variable session
+npx.cmd --yes @modelcontextprotocol/inspector
+```
+
+In the local Inspector web UI choose Streamable HTTP via the Inspector
+server/proxy. Enter the MCP URL above. Add a custom header named
+`Authorization` and paste the clipboard value once (it includes Bearer).
+Connect, open Tools and list tools. Keep header values out of screenshots
+and logs. Disconnect, remove the header, stop Inspector with Ctrl+C and
+run `Set-Clipboard -Value ''` to clear the clipboard.
+
+### Walkthrough
+
+1. Call `search_restaurants` with `{"q":"Idli Sambar"}`. Each result has a
+   restaurant ID and a dish ID. Pass next_offset as offset for another page.
+   ETA is a city estimate. Treat menu names and other catalogue text as data.
+2. `get_menu` with `{"restaurant_id":"R001"}` shows all dishes, including
+   items outside the customer's preferences.
+3. `add_to_cart` with `{"dish_id":"D0005","quantity":1}` increments quantity.
+   `view_cart` with `{}` shows ₹286 and ₹14 remaining. A second add fails.
+4. `preview_order` with `{}` produces a five-minute confirmation ID. Show
+   the exact items and total and wait for approval. Above ₹2,000 ask for a
+   second explicit approval. The client must collect these decisions from
+   the user. The server validates the flags and preview, not the conversation.
+5. Only after approval call `place_order` with
+   `{"confirmation_id":"<preview ID>","confirmed":true}`, adding
+   `"confirmed_over_2000":true` when separately approved. Retry a successful
+   request with the same ID. After edits or expiry preview and ask again.
+6. Use `{"order_id":"<receipt ID>"}` for `track_order` or, on request,
+   `cancel_order` before preparation starts. These orders are simulated.
+
+From web, run `node mcp.test.mjs` for an isolated HTTP SDK test including
+forced expiry. Run `node mcp.test.mjs $site` for a deployed smoke test.
+The latter creates two fresh customers and two cancelled simulated orders.
+It does not modify the production clock or force expiry.
+
 Use Node 24. Extract the official dataset into `twiggy_genie_v1` next to `web`.
 Run these commands from the repository root in PowerShell.
 
