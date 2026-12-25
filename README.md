@@ -19,7 +19,35 @@ node --env-file=.env.local evals/run.mjs --gemini --out eval-gemini.json
 
 For a USD estimate, set `EVAL_INPUT_USD_PER_MILLION` and `EVAL_OUTPUT_USD_PER_MILLION` to the rates applicable to your chosen model before that run. The estimate covers reported input, output and thinking tokens using those rates. Missing rates or missing input/output usage make the estimate unavailable. Inspect each turn’s usage and fallback marker when reporting a Gemini run. The command writes its report before returning exit code 1 if any expected outcome failed or could not be exercised.
 
-### Measured results · 25 December 2026
+### Search fix evaluation · 25 December 2026
+
+From `web`, run `node gemini.test.mjs` followed by
+`node --env-file=.env.local evals/run.mjs --gemini --out eval-gemini-after.json`.
+The [before](web/evals/gemini-results.json) and [after](web/evals/gemini-after.json)
+reports cover the same 40 IDs, prompts and profiles using `gemini-3.1-flash-lite`.
+The new run saved its report and exited with code 1 for unmet expectations.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Task success | 32/40 (80%) | 35/40 (87.5%) |
+| Failed / scenario-limited | 6 / 2 | 3 / 2 |
+| Intents with observed constraint violations | 0 | 0 |
+| Chat turns / MCP calls | 52 / 101 | 52 / 101 |
+| Gemini / direct or unreported / fallback turns | 27 / 19 / 6 | 14 / 19 / 19 |
+| Provider phases reporting usage / tokens | 34 / 22,910 | 19 / 14,688 |
+| Mean latency per intent / turn | 3,909.60 / 3,007.39 ms | 1,132.02 / 870.78 ms |
+
+IDs **1 and 14** recovered on Gemini turns. IDs **27 and 30** passed through
+basic search fallback, so their recovery with the hosted model remains unverified.
+Only **ID 2** regressed. For “get me a light jain lunch”, Genie listed restaurants
+without selectable dishes, preventing checkout. IDs 15 and 29 still failed, and
+IDs 5 and 6 remained scenario-limited.
+
+Fallback occurred on IDs 7, 20–24, 26–31, 33–38 and 40. With 13 more fallback
+turns, the score gain of 7.5 percentage points and lower latency describe the
+combined system. The runs do not isolate the effect of the search fix on Gemini.
+
+### Original baseline · 25 December 2026
 
 Both runs used all 40 official IDs, covering 13 distinct request texts across user profiles. The [basic report](web/evals/basic-results.json) and [Gemini report](web/evals/gemini-results.json) include per-intent replies, tool traces and timings. Both processes exited with code 1 after saving all results. The two scenarios that could not exercise the intended check remain in the denominator.
 

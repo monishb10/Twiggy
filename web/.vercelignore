@@ -2,6 +2,7 @@ dist/
 evals/
 eval-local.json
 eval-gemini.json
+eval-gemini-after.json
 .local-db/
 .local-db-4/
 .local-db-design/

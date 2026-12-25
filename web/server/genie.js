@@ -1,4 +1,5 @@
 import { dishes } from './catalogue.js'
+import { allergenLabel, statedAllergens } from './allergens.js'
 import { browse, dishQuery, ordinalIndex, showDishDetails, namedRestaurant } from './catalogue-chat.js'
 
 const catalogue = new Map(dishes.map(d=>[d.id,d]))
@@ -46,10 +47,8 @@ function constraints(previous, p, s) {
   if (/mild/i.test(s)) f.max_spice=2
   if (/\bveg(etarian)?\b/i.test(s) && !/non[- ]?veg/i.test(s)) f.diet='veg'
   if (/\bjain\b/i.test(s)) f.diet='jain'
-  const avoid = [...(previous.allergens||[]),...(p.allergens||[])]
-  for (const a of ['peanut','tree nut','dairy','egg','gluten','soy','shellfish'])
-    if (new RegExp('(no |without |avoid |allergic to )'+a+'s?\\b|'+a+'[- ]free','i').test(s)) avoid.push(a.replace(' ','_'))
-  f.allergens=[...new Set(avoid)]
+  const avoid = [...(previous.allergens||[]),...(p.allergens||[]),...statedAllergens(s)]
+  f.allergens=[...new Set(avoid.map(allergenLabel))]
   return f
 }
 

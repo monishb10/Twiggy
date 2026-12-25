@@ -1,10 +1,10 @@
 import { restaurants, dishes } from './catalogue.js'
 import { one } from './db.js'
+import { allergenLabel } from './allergens.js'
 
 const places = new Map(restaurants.map(r => [r.id, r]))
 const menu = new Map(dishes.map(d => [d.id, d]))
 const lower = s => s.trim().toLowerCase()
-const normalize = s => lower(s).replace(/[ -]+/g, '_')
 const known = new Set(dishes.flatMap(d => d.allergens))
 const diets = {
   veg: d => d.veg_type === 'veg',
@@ -28,7 +28,7 @@ function restrictions(profile, extra = {}) {
   const avoid = extra.allergens ?? []
   if (!Array.isArray(avoid) || !avoid.every(a => typeof a === 'string'))
     throw new ShopError('Use an array of allergens.')
-  const allergens = new Set([...profile.allergens, ...avoid].map(normalize))
+  const allergens = new Set([...profile.allergens, ...avoid].map(allergenLabel))
   if ([...allergens].some(a => !known.has(a)))
     throw new ShopError('Unrecognized allergen. Catalogue labels: ' + [...known].join(', '))
   return d => dietsToCheck.every(key => diets[key](d)) &&

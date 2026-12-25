@@ -1,6 +1,7 @@
 node_modules/
 /eval-local.json
 /eval-gemini.json
+/eval-gemini-after.json
 dist/
 data/
 .local-db/

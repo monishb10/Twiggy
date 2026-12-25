@@ -30,7 +30,7 @@ try {
     model:gemini('dummy-key',usage),write:t=>chunks.push(t),
     call:async (name,args)=>{
       operations.push(name)
-      assert.equal(args.q,'dosa')
+      assert.equal(args.q,'', 'a breakfast request does not name a dosa')
       return {results:[{id:'D0008',name:'Dosa'}]}
     }})
   assert.deepEqual(chunks,['yes','!'])
@@ -53,3 +53,58 @@ for (const proposed of ['add','set','remove','swap','preview','place_order','can
   }
 }
 console.log('PASS greeting, informational and ambiguous turns cannot authorize planner writes')
+
+// Representative planner outputs. Production traces identify the failed
+// operation but do not retain the original Gemini arguments.
+const {searchDishes,decideCartChange} = await import('./server/shop.js')
+const {readFileSync} = await import('node:fs')
+const samples = JSON.parse(readFileSync('../twiggy_genie_v1/intents.json','utf8'))
+const plans = [
+  [1,{allergens:['peanuts'],query:'spicy vegetarian food'}],
+  [14,{query:'vegetarian dinner',cuisine:'Indian',allergens:['dairy-free']}],
+  [27,{query:'dessert',cuisine:'dessert'}],
+  [30,{query:'jain food',allergens:['gluten-free']}]
+]
+for (const [id,plan] of plans) {
+  const sample=samples.find(intent=>intent.id===id)
+  const profile={budget:500,...sample.profile}
+  const state={}
+  await respond({message:sample.text,state,city:profile.city,cart:{items:[],total:0,budget:500},
+    model:{choose:async()=>({action:'search',...plan}),explain:async()=>{}},write:()=>{},
+    call:async(name,args)=>{
+      assert.equal(name,'search_restaurants')
+      assert.equal(args.q,'')
+      if(id===27) assert.equal(args.cuisine,'Desserts')
+      if(id===14) assert.equal(args.cuisine,undefined)
+      return searchDishes(profile,args)
+    }})
+  assert.ok(state.shown?.length,'Eligible results for official ID '+id)
+  for (const d of state.shown) {
+    assert.equal(d.veg_type,'veg')
+    if (profile.diet==='jain') assert.ok(d.jain_friendly)
+    for (const label of profile.allergens) assert.ok(!d.allergens.includes(label))
+    if (sample.expect.max_total) assert.ok(d.price<sample.expect.max_total)
+    if (id===1) assert.ok(d.eta_minutes<=30 && d.spice_level>=4)
+    if (id===27) assert.equal(d.cuisine,'Desserts')
+  }
+}
+const profile={city:'Bengaluru',budget:500,diet:'veg',allergens:[]}
+const item=searchDishes(profile,{}).results.find(d=>d.allergens.includes('peanut'))
+assert.ok(item)
+for (const label of ['peanuts','GROUNDNUTS','peanut-free']) {
+  assert.throws(()=>decideCartChange({profile,cart:{}},'POST',{dish_id:item.id,allergens:[label]}),/preferences/)
+}
+assert.throws(()=>searchDishes(profile,{allergens:['peanuts','sesame']}),/Unrecognized allergen/)
+assert.throws(()=>searchDishes({...profile,allergens:['sesame']},{}),/Unrecognized allergen/)
+console.log('PASS planner variants for IDs 1, 14, 27 and 30, cart aliases and unknown allergens')
+
+for (const [message,plan] of [
+  ['Find sushi in Bengaluru',{query:'sushi'}],
+  ['Suggest Mexican food in Bengaluru',{cuisine:'Mexican'}]
+]) {
+  const state={}
+  await respond({message,state,city:profile.city,cart:{items:[],total:0,budget:500},
+    model:{choose:async()=>({action:'search',...plan})},write:()=>{},
+    call:async(name,args)=>searchDishes(profile,args)})
+  assert.deepEqual(state.shown,[],'An unavailable requested food or cuisine must not become a broad recommendation')
+}

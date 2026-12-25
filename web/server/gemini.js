@@ -7,7 +7,7 @@ const plan = z.object({
   query:z.string().optional(), dish_id:z.string().optional(), replace_id:z.string().optional(),
   quantity:z.number().int().min(1).max(999).optional(),
   city:z.string().optional(), diet:z.enum(['veg','jain','eggetarian','nonveg']).optional(),
-  allergens:z.array(z.string()).optional(), max_price:z.number().int().nonnegative().optional(),
+  allergens:z.array(z.string()).describe('Use catalogue labels peanut, tree_nut, dairy, egg, soy, shellfish and gluten. Preserve an explicitly excluded unknown allergen for server validation.').optional(), max_price:z.number().int().nonnegative().optional(),
   max_eta:z.number().int().nonnegative().optional(), min_spice:z.number().int().min(0).max(5).optional(),
   max_spice:z.number().int().min(0).max(5).optional()
 })

@@ -1,4 +1,5 @@
 import { dishes, restaurants } from './catalogue.js'
+import { withoutExclusions } from './allergens.js'
 
 const cuisines = [...new Set(restaurants.map(r => r.cuisine))]
 const baseNames = dishes.map(d => d.name.toLowerCase().split(' (')[0])
@@ -18,8 +19,18 @@ export function namedRestaurant(s) {
 }
 
 export function dishQuery(s) {
-  const food = s.replace(/\b(?:no|without|avoid|allergic to)\s+(?:peanuts?|tree nuts?|eggs?|dairy|gluten|soy|shellfish)\b|\b(?:peanut|egg)[ -]free\b/gi,'')
+  const food = withoutExclusions(s)
   return dishTerms.find(term => contains(food,term))
+}
+
+// Free-text q matches dish names. Price, diet, allergens, cuisine and meal
+// occasions are separate concepts; a planner can repeat them in its q field.
+function requestedDishText(message, candidate, cuisine) {
+  if (!candidate || !contains(message,candidate)) return ''
+  let term = normalize(candidate)
+  if (cuisine) term = (' '+term+' ').replace(' '+normalize(cuisine)+' ',' ').trim()
+  const words = term.replace(/\b(?:vegetarian|veg|nonveg|jain|eggetarian|food|dishes|dish|meal|meals|dinner|lunch|breakfast|something|anything|spicy|mild|desserts?|a|an|the|options?|under|below|rs|rupees|free|without|no|dairy|gluten|peanuts?|eggs?|soy|tree nuts?|shellfish|\d+)\b/g,' ').trim()
+  return words ? candidate.trim() : ''
 }
 
 function basicDishText(s) {
@@ -60,7 +71,8 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   // Remove the restaurant name before looking for a dish such as dosa or biryani.
   const foodText = named ? s.toLowerCase().replace(named.name.toLowerCase(),'').replace(named.id.toLowerCase(),'') : s
   const cuisineText = foodText.replace(/\bdessert\b/gi,'desserts')
-  const cuisine = cuisines.find(c => contains(cuisineText,c)) || p.cuisine
+  const cuisine = cuisines.find(c => contains(cuisineText,c)) ||
+    requestedDishText(cuisineText,p.cuisine) || undefined
   const textWithoutCuisine = cuisine && listPlaces ? foodText.toLowerCase().replace(cuisine.toLowerCase(),'') : foodText
   const literal = dishQuery(textWithoutCuisine.replace(/\bbiryanis\b/gi,'biryani'))
   const requestedName = s.match(/\b(?:restaurants?|places) (?:named|called)\s+(.+?)(?:\s+in\s+|[?.!]|$)/i)?.[1] || p.restaurant_name
@@ -69,8 +81,11 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
     scope.group = !menu && !place && (listPlaces || (!literal && p.action === 'restaurants'))
     scope.match_field = nameSearch ? 'restaurant' : 'dish'
     const served = s.match(/\b(?:serve|serves|serving|offer|offering)\s+(.+?)(?:\s+(?:in|under|below|within)\s+|[?.!]|$)/i)?.[1]
-    const inferredDish = place || menu ? '' : served || p.query || (listPlaces ? '' : basicDishText(s))
-    scope.q = nameSearch ? requestedName : literal || inferredDish || ''
+    const proposed = served || p.query || (listPlaces ? '' : basicDishText(s))
+    const inferredDish = place || menu ? '' : requestedDishText(textWithoutCuisine,proposed,cuisine)
+    // Preserve a customer's explicit unknown dish even when the planner guesses another.
+    const typedDish = !place && !menu && !listPlaces && requestedDishText(s,basicDishText(s),cuisine)
+    scope.q = nameSearch ? requestedName : literal || typedDish || inferredDish || ''
     scope.restaurant_id = place?.id
     scope.cuisine = cuisine
   }
