@@ -74,6 +74,11 @@ export async function respond({state, message:s, city, cart, call, model, write,
     return write('Order '+order.id+' · '+order.status+' · ₹'+order.total)
   }
   if (/^(no|stop|cancel)$/i.test(s)) return write('No order placed.')
+  if (/^(?:please )?(?:(?:find|suggest|get|recommend)(?: me)? )?(?:anything|something)(?: (?:nice|good|tasty|delicious))?[!.? ]*$/i.test(s))
+    return write('What dish or cuisine would you like?')
+  const from = s.match(/^(?:order|get food) from (.+?)(?:[,!?]|$)/i)
+  if (from && !namedRestaurant(s))
+    return write('I could not find that restaurant. Which restaurant would you like?')
   const direct = command(s)
   if (direct === 'thanks') return write('You’re welcome!')
   if (direct === 'greet' || direct === 'help')
@@ -133,7 +138,7 @@ export async function respond({state, message:s, city, cart, call, model, write,
   if (action==='cart') return write('Your cart total is ₹'+cart.total+'.')
   const f = state.filters = constraints(state.filters || {city},p,s)
   if (['search','restaurants','menu'].includes(action))
-    return browse({s,p,state,filters:f,call,model,write})
+    return browse({s,p,state,filters:f,cart,call,model,write})
 
   const search = async (query,extra={}) =>
     (await call('search_restaurants',{...f,...extra,q:query||'',match_field:'dish'})).results

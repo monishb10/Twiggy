@@ -40,7 +40,7 @@ export function showDishDetails(s, shown, write, suggestedId) {
 }
 
 // Use the authenticated MCP search for every recommendation, including menus.
-export async function browse({s,p,state,filters,call,model,write}) {
+export async function browse({s,p,state,filters,cart,call,model,write}) {
   const previous = state.browse || {}
   const refinement = /^(?:actually\s+)?(?:under|below|within|up to|less than|cheaper|budget friendly for|make that)\b/i.test(s)
   const scope = refinement ? {...previous} : {}
@@ -59,9 +59,10 @@ export async function browse({s,p,state,filters,call,model,write}) {
   }
   // Remove the restaurant name before looking for a dish such as dosa or biryani.
   const foodText = named ? s.toLowerCase().replace(named.name.toLowerCase(),'').replace(named.id.toLowerCase(),'') : s
-  const cuisine = cuisines.find(c => contains(foodText,c)) || p.cuisine
+  const cuisineText = foodText.replace(/\bdessert\b/gi,'desserts')
+  const cuisine = cuisines.find(c => contains(cuisineText,c)) || p.cuisine
   const textWithoutCuisine = cuisine && listPlaces ? foodText.toLowerCase().replace(cuisine.toLowerCase(),'') : foodText
-  const literal = dishQuery(textWithoutCuisine)
+  const literal = dishQuery(textWithoutCuisine.replace(/\bbiryanis\b/gi,'biryani'))
   const requestedName = s.match(/\b(?:restaurants?|places) (?:named|called)\s+(.+?)(?:\s+in\s+|[?.!]|$)/i)?.[1] || p.restaurant_name
   const nameSearch = !place && requestedName && listPlaces && (!literal || /\b(?:named|called)\b/i.test(s))
   if (!refinement) {
@@ -78,6 +79,14 @@ export async function browse({s,p,state,filters,call,model,write}) {
   const args = {...filters, q:scope.q, match_field:scope.match_field || 'dish',
     cuisine:scope.cuisine, restaurant_id:scope.restaurant_id, group_by_restaurant:!!scope.group,
     cheapest_first:scope.cheapest}
+  const count = s.match(/^(?:order|get me) (\d+)\b/i)?.[1] ||
+    s.match(/\bfor (two|three|four)\s*(?:people|servings|portions)?[.!? ]*$/i)?.[1] ||
+    s.match(/\bfor (\d+) (?:people|servings|portions)[.!? ]*$/i)?.[1]
+  const portions = Number(count) || ({two:2,three:3,four:4})[count]
+  if (portions > 1) {
+    args.max_price = Math.min(args.max_price ?? Infinity,Math.floor((cart.budget-cart.total)/portions))
+    args.max_price = Math.max(0,args.max_price)
+  }
   let intro = ''
   if (place) {
     const {restaurant} = await call('get_menu',{restaurant_id:place.id})
@@ -97,6 +106,8 @@ export async function browse({s,p,state,filters,call,model,write}) {
       ' · rating '+r.rating+'/5 · matching dishes from ₹'+r.from_price).join('\n')+
       '\nYou can ask for the menu of any restaurant in this list.')
   }
+  if (!state.shown.length && portions > 1)
+    return write('No matching dish fits '+portions+' portions within your remaining ₹'+(cart.budget-cart.total)+' budget. Would you like fewer portions?')
   if (!state.shown.length) return write([intro,'No matching dishes. You can adjust the search filters.'].filter(Boolean).join(' '))
   if (intro) return write(intro+' Here are matching dishes from its menu.')
   if (literal || refinement && scope.q)

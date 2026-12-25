@@ -1,4 +1,7 @@
 dist/
+evals/
+eval-local.json
+eval-gemini.json
 .local-db/
 .local-db-4/
 .local-db-design/
