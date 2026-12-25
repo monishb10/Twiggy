@@ -26,7 +26,7 @@ globalThis.fetch=async (url,init)=>{
 }
 try {
   const state={pending:{confirmation_id:'not-usable'}}
-  await respond({state,message:'Suggest breakfast',city:'Bengaluru',cart:{items:[]},
+  await respond({state,message:'Suggest breakfast and explain why',city:'Bengaluru',cart:{items:[]},
     model:gemini('dummy-key',usage),write:t=>chunks.push(t),
     call:async (name,args)=>{
       operations.push(name)
@@ -108,3 +108,59 @@ for (const [message,plan] of [
     call:async(name,args)=>searchDishes(profile,args)})
   assert.deepEqual(state.shown,[],'An unavailable requested food or cuisine must not become a broad recommendation')
 }
+
+// Force the incorrect planner action seen in ID 2. The customer must still
+// get selectable, Jain-eligible dishes through the normal recommendation path.
+const lunch=samples.find(s=>s.id===2)
+const lunchState={}
+const lunchProfile={budget:500,...lunch.profile}
+const lunchCart={items:[],total:0,budget:500}
+const wrongPlan={choose:async()=>({action:'restaurants',query:'light Jain lunch'})}
+await respond({state:lunchState,message:lunch.text,city:lunchProfile.city,cart:lunchCart,
+  model:wrongPlan,write:()=>{},call:async(name,args)=>{
+    assert.equal(name,'search_restaurants')
+    assert.equal(args.group_by_restaurant,false)
+    return searchDishes(lunchProfile,args)
+  }})
+assert.ok(lunchState.shown.length && lunchState.shown.every(d=>d.jain_friendly && d.veg_type==='veg'))
+await respond({state:lunchState,message:'Add the first one',city:lunchProfile.city,cart:lunchCart,
+  model:wrongPlan,write:()=>{},call:async(name,args)=>{
+    assert.equal(name,'add_to_cart')
+    assert.equal(args.dish_id,lunchState.shown[0].id)
+    return {total:lunchState.shown[0].price}
+  }})
+for (const message of ['Which restaurants serve Jain lunch?', 'Where can we get lunch?', 'Suggest lunch spots']) {
+  await respond({state:{},message,city:lunchProfile.city,cart:lunchCart,model:wrongPlan,write:()=>{},
+    call:async(name,args)=>{
+      assert.equal(args.group_by_restaurant,true)
+      return {results:[],restaurants:[],total_matches:0}
+    }})
+}
+
+for (const status of [503,429]) {
+  const diagnostics={},usage={},tools=[]
+  let attempts=0
+  try {
+    globalThis.fetch=async()=>{
+      attempts++
+      if (attempts===1) return new Response(JSON.stringify({error:{code:status,message:'Fixture'}}),{
+        status,headers:{'Content-Type':'application/json'}})
+      return new Response(body({functionCall:{name:'request_food_action',args:{action:'restaurants'}}},32),
+        {headers:{'Content-Type':'application/json'}})
+    }
+    const state={}
+    await respond({state,message:lunch.text,city:lunchProfile.city,cart:lunchCart,
+      model:gemini('dummy-key',usage,diagnostics),write:()=>{},call:async(name,args)=>{
+        tools.push(name)
+        return searchDishes(lunchProfile,args)
+      }})
+    assert.ok(state.shown.length)
+    assert.deepEqual(tools,['search_restaurants'])
+    assert.equal(attempts,status===503?2:1)
+    if(status===503) {
+      assert.equal(usage.plan.total,32)
+      assert.deepEqual(diagnostics,{planRetried:true})
+    } else assert.deepEqual(diagnostics,{fallback:{phase:'plan',reason:'rate_limit',status:429}})
+  } finally {globalThis.fetch=original}
+}
+console.log('PASS selectable Jain lunch, explicit restaurant requests, bounded planner retry and rate-limit reporting')

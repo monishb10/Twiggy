@@ -1,0 +1,233 @@
+{
+  "summary": {
+    "scope": "selected intents",
+    "intervalMs": 12000,
+    "firstTurnGeminiPasses": 3,
+    "plannerRetries": 0,
+    "fallbackReasons": {},
+    "mode": "Gemini enabled",
+    "intents": 3,
+    "passed": 3,
+    "failed": 0,
+    "fixtureLimited": 0,
+    "taskSuccessPercent": 100,
+    "intentsWithViolations": 0,
+    "turns": 6,
+    "toolCalls": 13,
+    "meanToolCallsPerIntent": 4.33,
+    "meanChatMsPerIntent": 1473.36,
+    "meanMsPerTurn": 736.68,
+    "fallbackTurns": 0,
+    "reportedProviderPhases": 3,
+    "reportedTokens": 1838,
+    "estimatedUsdForReportedUsage": null
+  },
+  "results": [
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "get me a light jain lunch",
+          "ms": 1881.13,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 583,
+              "output": 25,
+              "total": 608
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0027",
+            "D0029",
+            "D0030",
+            "D0031",
+            "D0033"
+          ]
+        },
+        {
+          "message": "Add 1 of option 1",
+          "ms": 111.08,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹341.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 85.44,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 102.6,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order 193feebc-31d6-4444-9378-984d7ba0374d · PLACED · ₹341",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "ms": 1289.57,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 583,
+              "output": 33,
+              "total": 616
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D1551",
+            "D1573",
+            "D2158",
+            "D2160",
+            "D2161"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 950.25,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 582,
+              "output": 32,
+              "total": 614
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0126",
+            "D0128",
+            "D0129",
+            "D0131",
+            "D0132"
+          ]
+        }
+      ],
+      "status": "pass"
+    }
+  ]
+}

@@ -19,6 +19,43 @@ node --env-file=.env.local evals/run.mjs --gemini --out eval-gemini.json
 
 For a USD estimate, set `EVAL_INPUT_USD_PER_MILLION` and `EVAL_OUTPUT_USD_PER_MILLION` to the rates applicable to your chosen model before that run. The estimate covers reported input, output and thinking tokens using those rates. Missing rates or missing input/output usage make the estimate unavailable. Inspect each turn’s usage and fallback marker when reporting a Gemini run. The command writes its report before returning exit code 1 if any expected outcome failed or could not be exercised.
 
+### Verify meal routing and Gemini availability
+
+From `web`, these two commands write separate targeted and full reports in the project root:
+
+```powershell
+node --env-file=.env.local evals/run.mjs --gemini --ids 2,27,30 --interval-ms 12000 --out ../genie-targeted.json
+node --env-file=.env.local evals/run.mjs --gemini --interval-ms 12000 --out ../genie-full.json
+```
+
+The 12-second pause is an example for sequential test traffic. Adjust it for your model quota. It is excluded from reported chat latency; the report records the interval for comparisons. A focused run is labelled `selected intents`. For IDs 2, 27 and 30, check both a passing outcome and `turns[0].provider` equal to `Gemini` with reported plan usage. Count only the full run when publishing an overall score. Record the model, fallback count and constraint violations alongside task success. A repeated full run helps distinguish a stable outcome from a single good run.
+
+Each routine dish search uses Gemini for planning when configured and renders matching catalogue cards directly. An explicit request for an explanation can still use a streamed model reply. Before any commerce tool runs, a quick HTTP 502, 503 or 504 from the planner can trigger one retry. A rate-limit response falls back on read-only searches. The evaluator records the phase and failure category, plus an HTTP status when supplied; raw provider errors and credentials are excluded. Earlier reports only recorded the visible fallback message.
+
+### Meal routing results
+
+The [targeted report](genie-targeted.json) shows all three requests passed with
+first-turn planning usage from `gemini-3.1-flash-lite`. The [full report](genie-full.json)
+uses the same 40 IDs and profiles as the [previous evaluation](web/evals/gemini-after.json).
+
+| ID | Targeted first turn | Full evaluation first turn |
+| --- | --- | --- |
+| 2 · Light Jain lunch | Pass, 608 plan tokens | Pass, 615 plan tokens |
+| 27 · Dessert under ₹150 | Pass, 616 plan tokens | Pass via timeout fallback |
+| 30 · Gluten-free Jain food | Pass, 614 plan tokens | Pass, 614 plan tokens |
+
+The full run improved from 35/40 to **36/40 (90%)**. ID 2 recovered and no
+previously passing ID regressed. Observed constraint violations stayed at zero.
+Fallback turns fell from 19 to 2 (IDs 5 and 27). Both were timeouts. This run
+used 12-second pauses and fewer model calls for routine searches, so the
+comparison cannot isolate the effect of routing alone.
+
+Of 55 turns, 31 reported Gemini plans totalling 19,019 tokens. There were
+108 MCP calls and zero planner retries. IDs 15 and 29 still failed checkout.
+The scenarios for IDs 5 and 6 still could not exercise their intended checks.
+An interrupted attempt reported a receipt mismatch for ID 8 before a report
+was written. ID 8 passed in the complete run. Only the complete run is scored.
+
 ### Search fix evaluation · 25 December 2026
 
 From `web`, run `node gemini.test.mjs` followed by

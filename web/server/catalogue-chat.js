@@ -29,7 +29,7 @@ function requestedDishText(message, candidate, cuisine) {
   if (!candidate || !contains(message,candidate)) return ''
   let term = normalize(candidate)
   if (cuisine) term = (' '+term+' ').replace(' '+normalize(cuisine)+' ',' ').trim()
-  const words = term.replace(/\b(?:vegetarian|veg|nonveg|jain|eggetarian|food|dishes|dish|meal|meals|dinner|lunch|breakfast|something|anything|spicy|mild|desserts?|a|an|the|options?|under|below|rs|rupees|free|without|no|dairy|gluten|peanuts?|eggs?|soy|tree nuts?|shellfish|\d+)\b/g,' ').trim()
+  const words = term.replace(/\b(?:vegetarian|veg|nonveg|jain|eggetarian|food|dishes|dish|meal|meals|dinner|lunch|breakfast|something|anything|light|spicy|mild|desserts?|a|an|the|options?|under|below|rs|rupees|free|without|no|dairy|gluten|peanuts?|eggs?|soy|tree nuts?|shellfish|\d+)\b/g,' ').trim()
   return words ? candidate.trim() : ''
 }
 
@@ -56,7 +56,9 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   const refinement = /^(?:actually\s+)?(?:under|below|within|up to|less than|cheaper|budget friendly for|make that)\b/i.test(s)
   const scope = refinement ? {...previous} : {}
   const menu = /\bmenu\b/i.test(s) || p.action === 'menu'
-  const listPlaces = /\b(restaurants?|places? to eat|where (?:can i|to) (?:eat|find|get|order))\b/i.test(s)
+  const listPlaces = /\b(restaurants?|caf[eé]s?|eater(?:y|ies)|spots?|places? (?:to eat|for)|where (?:can (?:i|we)|to|should (?:i|we)) (?:eat|find|get|order|go))\b/i.test(s)
+  const asksForFood = /\b(?:breakfast|lunch|dinner|snacks?|meals?|dishes|food|desserts?)\b/i.test(s)
+  const refersToPlaces = !!state.places?.length && /\b(?:which of (?:them|those)|which ones|of these)\b/i.test(s)
   const named = namedRestaurant(s)
   const index = ordinalIndex(s)
   const referencedPlace = index >= 0 && state.places?.[index] && /\b(open|rating|cuisine|serve|menu|restaurant)\b/i.test(s)
@@ -78,7 +80,7 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   const requestedName = s.match(/\b(?:restaurants?|places) (?:named|called)\s+(.+?)(?:\s+in\s+|[?.!]|$)/i)?.[1] || p.restaurant_name
   const nameSearch = !place && requestedName && listPlaces && (!literal || /\b(?:named|called)\b/i.test(s))
   if (!refinement) {
-    scope.group = !menu && !place && (listPlaces || (!literal && p.action === 'restaurants'))
+    scope.group = !menu && !place && (listPlaces || (!literal && (!asksForFood || refersToPlaces) && p.action === 'restaurants'))
     scope.match_field = nameSearch ? 'restaurant' : 'dish'
     const served = s.match(/\b(?:serve|serves|serving|offer|offering)\s+(.+?)(?:\s+(?:in|under|below|within)\s+|[?.!]|$)/i)?.[1]
     const proposed = served || p.query || (listPlaces ? '' : basicDishText(s))
@@ -127,10 +129,13 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   if (intro) return write(intro+' Here are matching dishes from its menu.')
   if (literal || refinement && scope.q)
     return write('Here are '+state.shown.length+' matching dish'+(state.shown.length===1?'':'es')+' in '+filters.city+'.')
-  if (model) {
+  // The structured cards already describe a routine recommendation. Keep the
+  // streamed provider summary for turns explicitly requesting an explanation.
+  if (model && /\b(?:why|explain|compare|difference)\b/i.test(s)) {
     try { return await model.explain({matches:state.shown,filters,eta_basis:'City estimate'},write) }
     catch (error) {
       if (!(error.status===429 || error.status>=500 || error.name==='AbortError')) throw error
+      model.onFallback?.('reply',error)
       write('Gemini summary unavailable. ')
     }
   }

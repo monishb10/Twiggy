@@ -6,7 +6,7 @@ import {performance} from 'node:perf_hooks'
 import {isDeepStrictEqual, parseArgs} from 'node:util'
 import {judge} from './score.mjs'
 
-const {values} = parseArgs({options:{gemini:{type:'boolean'},out:{type:'string'}}})
+const {values} = parseArgs({options:{gemini:{type:'boolean'},out:{type:'string'},ids:{type:'string'},'interval-ms':{type:'string'}}})
 if (values.gemini && !process.env.GEMINI_API_KEY) throw Error('Set GEMINI_API_KEY to run with --gemini.')
 if (!values.gemini) delete process.env.GEMINI_API_KEY
 delete process.env.DATABASE_URL
@@ -19,6 +19,14 @@ const [{default:genie},{default:mcp},{default:identity},{default:cart},{default:
 const intents = JSON.parse(readFileSync('../twiggy_genie_v1/intents.json','utf8'))
 if (new Set(intents.map(i=>i.id)).size !== intents.length || intents.length < 25)
   throw Error('Expected at least 25 distinct official IDs.')
+const intervalMs = Number(values['interval-ms'] ?? 0)
+if (!Number.isSafeInteger(intervalMs) || intervalMs<0 || intervalMs>2147483647)
+  throw Error('--interval-ms requires a nonnegative timer duration in milliseconds.')
+const requestedIds = values.ids?.split(',').map(Number)
+if (requestedIds && requestedIds.some(id=>!intents.some(i=>i.id===id)))
+  throw Error('--ids must contain existing official intent IDs.')
+const selected = requestedIds ? intents.filter(i=>requestedIds.includes(i.id)) : intents
+let nextTurnAt = 0
 const catalogue = {restaurants,dishes,places:new Map(restaurants.map(r=>[r.id,r])),menu:new Map(dishes.map(d=>[d.id,d]))}
 const server = createServer((req,res)=>{
   if (req.url === '/mcp') return mcp(req,res)
@@ -44,16 +52,19 @@ async function run(sample) {
     return r
   }
   async function say(message,approved=false) {
+    const waitMs = nextTurnAt-performance.now()
+    if (waitMs>0) await new Promise(resolve=>setTimeout(resolve,waitMs))
     const start=performance.now()
     const r = await request('genie','POST',{message,version})
     const events = (await r.text()).trim().split('\n').map(line=>JSON.parse(line))
     const {done,version:next,turn} = events.at(-1)
     if (!done || !next || !Array.isArray(turn?.trace)) throw Error('Incomplete chat response')
+    nextTurnAt=performance.now()+intervalMs
     version=next
-    const fallback = /Gemini (?:is unavailable|summary unavailable)/i.test(turn.reply)
+    const fallback = turn.providerEvents?.fallback || /Gemini (?:is unavailable|summary unavailable)/i.test(turn.reply)
     row.turns.push({message,ms:round(performance.now()-start),tools:turn.trace.map(t=>({name:t.name,ok:t.ok})),
       provider:!values.gemini?'basic':fallback?'fallback':Object.keys(turn.usage||{}).length?'Gemini':'direct or unreported',
-      usage:turn.usage||{},reply:turn.reply,shown:(turn.shown||[]).map(d=>d.id)})
+      providerEvents:turn.providerEvents||{},usage:turn.usage||{},reply:turn.reply,shown:(turn.shown||[]).map(d=>d.id)})
     if (/could not finish|Genie is unavailable/i.test(turn.reply)) check.reason('chat error')
     if (!approved && turn.trace.some(t=>t.name==='place_order')) check.violation('placement attempted before approval')
     check.inspect(turn.shown||[])
@@ -112,10 +123,10 @@ async function run(sample) {
 }
 
 try {
-  for (const sample of intents) {
+  for (const sample of selected) {
     const row=await run(sample)
     results.push(row)
-    console.log(row.id,row.status,[...row.failures,...row.violations,row.fixture].filter(Boolean).join(' / '))
+    console.log(row.id,row.status,row.turns[0]?.provider||'no completed turn',[...row.failures,...row.violations,row.fixture].filter(Boolean).join(' / '))
   }
   const turns=results.flatMap(r=>r.turns)
   const toolCalls=turns.reduce((n,t)=>n+t.tools.length,0)
@@ -128,7 +139,14 @@ try {
     phases.every(p=>Number.isFinite(p.input)&&Number.isFinite(p.output))
   const estimate=priced ? phases.reduce((n,p)=>n+(p.input*inputRate+(p.output+(p.thoughts||0))*outputRate)/1e6,0) : null
   const passed=results.filter(r=>r.status==='pass').length
-  const summary={mode:values.gemini?'Gemini enabled':'basic, local',intents:results.length,passed,
+  const fallbackReasons={}
+  for (const t of turns.filter(t=>t.provider==='fallback')) {
+    const reason=t.providerEvents.fallback?.reason || 'unreported'
+    fallbackReasons[reason]=(fallbackReasons[reason]||0)+1
+  }
+  const summary={scope:requestedIds?'selected intents':'full official set',intervalMs,
+    firstTurnGeminiPasses:results.filter(r=>r.status==='pass' && r.turns[0]?.provider==='Gemini').length,
+    plannerRetries:turns.filter(t=>t.providerEvents.planRetried).length,fallbackReasons,mode:values.gemini?'Gemini enabled':'basic, local',intents:results.length,passed,
     failed:results.filter(r=>r.status==='fail').length,fixtureLimited:results.filter(r=>r.status==='fixture-limited').length,
     taskSuccessPercent:round(100*passed/results.length),intentsWithViolations:results.filter(r=>r.violations.length).length,
     turns:turns.length,toolCalls,meanToolCallsPerIntent:round(toolCalls/results.length),

@@ -41,7 +41,7 @@ export default async function genie(req,res,options={}) {
     state.version=version
     res.writeHead(200,{'Content-Type':'application/x-ndjson; charset=utf-8','X-Accel-Buffering':'no'})
     const send=data=>{ if (!res.destroyed) res.write(JSON.stringify(data)+'\n') }
-    const turn={message,reply:'',trace:[],usage:{}}
+    const turn={message,reply:'',trace:[],usage:{},providerEvents:{}}
     const write=text=>{turn.reply+=text;send({text})}
     let cart
     async function call(name,args={}) {
@@ -63,7 +63,7 @@ export default async function genie(req,res,options={}) {
     }
     const previous=state.shown
     try {
-      const model=key && gemini(key,turn.usage)
+      const model=key && gemini(key,turn.usage,turn.providerEvents)
       // Fixed destination, no user-controlled URL or redirects for the session bearer.
       const transport=new StreamableHTTPClientTransport(new URL(options.endpoint||production),{
         requestInit:{headers:{Authorization:'Bearer '+token},redirect:'error'}

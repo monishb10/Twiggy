@@ -107,6 +107,7 @@ export async function respond({state, message:s, city, cart, call, model, write,
     } catch (error) {
       // Degrade to the existing read-only catalogue path on provider outages only.
       if (direct!=='search' || !(error.status===429 || error.status>=500 || error.name==='AbortError')) throw error
+      model.onFallback?.('plan',error)
       model=null
       write('Gemini is unavailable. Using basic search.\n')
     }
