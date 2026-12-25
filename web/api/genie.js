@@ -68,9 +68,12 @@ export default async function genie(req,res,options={}) {
       const transport=new StreamableHTTPClientTransport(new URL(options.endpoint||production),{
         requestInit:{headers:{Authorization:'Bearer '+token},redirect:'error'}
       })
-      await client.connect(transport)
-      await call('view_cart')
-      await respond({state,message,city:profile.city||body.city||'Bengaluru',cart,call,model,write,send})
+      // Local conversation replies don't need a model, MCP or a cart read.
+      const loadCart=async()=>{
+        await client.connect(transport)
+        return call('view_cart')
+      }
+      await respond({state,message,city:profile.city||body.city||'Bengaluru',loadCart,call,model,write,send})
       if (turn.trace.some(t=>t.name==='place_order')) await call('view_cart')
     } catch (err) {
       delete state.pending

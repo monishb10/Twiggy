@@ -1,3 +1,4 @@
+import { conversation, orderingContext, implicitCartTarget, selectionEdit, unrelated, welcome } from './conversation.js'
 import { dishes } from './catalogue.js'
 import { allergenLabel, statedAllergens } from './allergens.js'
 import { browse, dishQuery, ordinalIndex, showDishDetails, namedRestaurant } from './catalogue-chat.js'
@@ -14,19 +15,16 @@ const exactId = s => s.match(/\bD\d{4}\b/i)?.[0].toUpperCase()
 
 // These commands also work without a provider key. Never infer an approval here.
 function command(s) {
-  if (/^(?:thanks|thank you|thank you genie|thanks genie)[!. ]*$/i.test(s)) return 'thanks'
-  if (/^(?:hi+|hello|hey|good (?:morning|afternoon|evening))(?:[ ,]+genie)?[!.? ]*$/i.test(s)) return 'greet'
   s = s.trim().replace(/^(?:(?:hi|hey|hello)(?: genie)?[,!]\s*|please\s+|(?:can|could|would) you (?:please )?)/ig,'')
   if (/\b(unless|hypothetically|instead of|what if|if|whether)\b|\b(?:do not|don.t|never)\s+(?:add|remove|swap|change|place)\b/i.test(s)) return 'clarify'
-  if (/^(?:help|what can you do|how (?:does (?:this|genie) work|can you help(?: me)?))[!.? ]*$/i.test(s)) return 'help'
-  if (/^(?:preview|checkout|check out|review|place order|order now)/i.test(s)) return 'preview'
+  if (/^(?:(?:preview|checkout|check out|review)(?: (?:my |the )?(?:order|cart))?|place (?:my |the )?order|order now)[.!? ]*$/i.test(s)) return 'preview'
   if (/^(?:add|set|swap|replace|remove|make|change)\b/i.test(s) && /\bor\b/i.test(s)) return 'clarify'
   if (/^(swap|replace)\b/i.test(s)) return 'swap'
   if (/^(make|set|change)\b/i.test(s) && quantityOf(s)) return 'set'
   if (/^add\b/i.test(s)) return 'add'
   if (/^remove\b/i.test(s)) return 'remove'
   if (/^(view |show )?(my )?cart\b/i.test(s)) return 'cart'
-  if (/^track/i.test(s)) return 'track'
+  if (/^(?:track(?: (?:my |the )?(?:order|delivery|food|it))?|where(?:'s| is) my order|(?:show |what is |what's )?(?:my )?order status)[.!? ]*$/i.test(s)) return 'track'
   return 'search'
 }
 
@@ -52,9 +50,12 @@ function constraints(previous, p, s) {
   return f
 }
 
-export async function respond({state, message:s, city, cart, call, model, write, send}) {
+export async function respond({state, message:s, city, cart, loadCart, call, model, write, send}) {
   const pending = state.pending
   delete state.pending
+  const {request,reply} = conversation(s)
+  if (reply) return write(reply)
+  cart ??= await loadCart()
   if (/^reset( chat)?$/i.test(s)) {
     for (const key of Object.keys(state)) if (key!=='version') delete state[key]
     return write('Cleared this chat and temporary filters. Your saved profile and cart are unchanged.')
@@ -73,15 +74,26 @@ export async function respond({state, message:s, city, cart, call, model, write,
     return write('Order '+order.id+' · '+order.status+' · ₹'+order.total)
   }
   if (/^(no|stop|cancel)$/i.test(s)) return write('No order placed.')
+  // Never turn "hi, yes" into approval. Only the original message above can approve.
+  s = request
   if (/^(?:please )?(?:(?:find|suggest|get|recommend)(?: me)? )?(?:anything|something)(?: (?:nice|good|tasty|delicious))?[!.? ]*$/i.test(s))
     return write('What dish or cuisine would you like?')
   const from = s.match(/^(?:order|get food) from (.+?)(?:[,!?]|$)/i)
   if (from && !namedRestaurant(s))
     return write('I could not find that restaurant. Which restaurant would you like?')
   const direct = command(s)
-  if (direct === 'thanks') return write('You’re welcome!')
-  if (direct === 'greet' || direct === 'help')
-    return write('Hi! I can find dishes, show restaurant menus, or help with your cart. What are you craving?')
+  const inScope = orderingContext(s)
+  // A verb and a number alone don't identify a cart change.
+  const edit = ['add','set','swap','remove'].includes(direct)
+  const implicit = edit && implicitCartTarget(s)
+  const reference = implicit || (edit && selectionEdit(s))
+  if ((direct==='add' || direct==='remove') && !reference && !exactId(s) && !dishQuery(s) &&
+      (ordinalIndex(s)>=0 || /\b(?:it|this one|that one)\b/i.test(s))) return write(unrelated)
+  if (edit && !inScope && !reference) return write(unrelated)
+  if (/^(?:how much (?:money |budget )?(?:is left|do I have left)|how much (?:more )?can I spend|how much (?:budget )?(?:is )?remaining|(?:my )?remaining budget|what(?:'s| is) my (?:remaining )?budget)[?.! ]*$/i.test(s))
+    return write('Your budget is ₹'+cart.budget+'. You have ₹'+(cart.budget-cart.total)+' remaining.')
+  if (/^(?:what(?:'s| is) in (?:my|the) cart|how much is (?:my|the) cart|what(?:'s| is) (?:my |the )?(?:cart )?total)[?.! ]*$/i.test(s))
+    return write(cart.items.length ? cart.items.map(i=>i.quantity+' × '+i.name).join(', ')+'. Total ₹'+cart.total+'.' : 'Your cart is empty.')
   if (/^(?:(?:what (?:happens|would it cost) if|can i afford|can i add|could i add|would adding)\b)/i.test(s) &&
       ordinalIndex(s) >= 0) {
     const dish = state.shown?.[ordinalIndex(s)]
@@ -93,13 +105,19 @@ export async function respond({state, message:s, city, cart, call, model, write,
   if (direct === 'clarify') return write('Would you like information about a dish or a change to your cart?')
   const shown = state.shown || []
   // Explicit references and commands already have an authoritative source.
-  const details = /\b(allergen|allergens|contain|contains|spicy|spice|cost|price|rating|vegetarian|jain|delivery)\b/i.test(s)
+  const details = /\b(allergen|allergens|contain|contains|peanuts?|dairy|gluten|spicy|spice|cost|price|how much|rating|veg|vegetarian|jain|delivery|eta)\b/i.test(s)
   if (direct==='search' && details && ordinalIndex(s)>=0 && shown.length && !/\brestaurant\b/i.test(s))
     return showDishDetails(s,shown,write)
+  if (direct==='search' && shown.length && /^(?:which|what)(?: one| dish| of these)? (?:is|'s) (?:the )?(cheapest|fastest|least spicy|highest rated)[?.! ]*$/i.test(s)) {
+    const rank = d=>/fastest/i.test(s) ? d.eta_minutes : /least spicy/i.test(s) ? d.spice_level : /highest rated/i.test(s) ? -d.rating : d.price
+    const best = shown.reduce((a,b)=>rank(a)<=rank(b)?a:b)
+    return showDishDetails('',shown,write,best.id)
+  }
   const explicitMenu = /\bmenu\b/i.test(s) && (ordinalIndex(s)>=0 || namedRestaurant(s))
   let p={action:direct}
   const needsPlanner = direct==='search' ? !explicitMenu :
     direct==='swap' ? !/less spicy|milder/i.test(s) : direct==='add' && !exactId(s) && ordinalIndex(s)<0
+  if (direct==='search' && !inScope && !model) return write(unrelated)
   if (model && needsPlanner) {
     try {
       p=await model.choose({message:s, shown, cart:cart.items, filters:state.filters,
@@ -109,12 +127,20 @@ export async function respond({state, message:s, city, cart, call, model, write,
       if (direct!=='search' || !(error.status===429 || error.status>=500 || error.name==='AbortError')) throw error
       model.onFallback?.('plan',error)
       model=null
+      if (!inScope) return write(unrelated)
       write('Gemini is unavailable. Using basic search.\n')
     }
   } else model=null
   // A proposed tool call cannot authorize a cart edit or initiate checkout.
   let action = direct === 'search' ? p.action : direct
-  const reads = ['search','restaurants','menu','dish_details','cart','track','greet','help','clarify']
+  if (p.action==='unrelated') return write(unrelated)
+  if (action==='greet') return write(welcome)
+  // Don't let generic "find/show" override the planner's scope decision.
+  if (direct==='search' && !inScope) {
+    const grounded = [p.query,p.cuisine,p.restaurant_name].some(t=>t?.trim() && s.toLowerCase().includes(t.toLowerCase()))
+    if (!grounded || !['search','menu','restaurants'].includes(action)) return write(unrelated)
+  }
+  const reads = ['search','restaurants','menu','dish_details','cart','track','help','clarify']
   if (direct === 'search' && /\b(?:find|show|suggest|recommend|restaurants?|menus?)\b/i.test(s) &&
       !['cart','track','dish_details'].includes(action))
     action = ['restaurants','menu'].includes(action) ? action : 'search'
@@ -122,7 +148,7 @@ export async function respond({state, message:s, city, cart, call, model, write,
   if (direct === 'search' && shown.length && details && (ordinalIndex(s) >= 0 || /\b(?:it|that dish)\b/i.test(s)))
     action = 'dish_details'
   if (direct === 'search' && !reads.includes(action)) action = 'clarify'
-  if (action === 'greet' || action === 'help') return write('I can find dishes and restaurants, show menus and help with your cart.')
+  if (action === 'help') return write('I can find dishes and restaurants, show menus and help with your cart.')
   if (action === 'dish_details') return showDishDetails(s,shown,write,p.dish_id)
   if (action === 'clarify') return write('Would you like to find a dish, see a restaurant menu, or change your cart?')
   if (action==='preview') {
@@ -144,8 +170,12 @@ export async function respond({state, message:s, city, cart, call, model, write,
     (await call('search_restaurants',{...f,...extra,q:query||'',match_field:'dish'})).results
   const query = dishQuery(s)
   const requested = exactId(s)
-  const mentioned = cart.items.filter(i=>i.name.toLowerCase().split(' ').some(w=>w.length>2 && s.toLowerCase().includes(w)))
-  const target = mentioned.length===1 ? mentioned[0] : !mentioned.length && cart.items.length===1 ? cart.items[0] : null
+  const sourceText = action==='swap' ? s.split(/\s+(?:with|for)\s+/i)[0] : s
+  const sourceName = dishQuery(sourceText)
+  const mentioned = cart.items.filter(i=>i.id===exactId(sourceText) ||
+    sourceName && i.name.toLowerCase().includes(sourceName))
+  // Never default to the only line when the customer named something else.
+  const target = mentioned.length===1 ? mentioned[0] : implicit && cart.items.length===1 ? cart.items[0] : null
   const index = ordinalIndex(s)
   if (action === 'add' && index >= shown.length)
     return write('Which dish should I add? Choose a dish from the displayed menu.')
@@ -154,16 +184,16 @@ export async function respond({state, message:s, city, cart, call, model, write,
   if (!id && shown.length === 1 && /\b(it|that one|this one)\b/i.test(s)) id = shown[0].id
   // An ordinal chooses an item. Only an explicit quantity changes how many we add.
   const amount = s.match(/\badd\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b|\b(?:quantity|qty)\s+(\d+)\b/i)
-  const n = action === 'set' ? quantityOf(s) : amount ? quantityOf(amount[1] || amount[2]) : 1
+  const n = action === 'set' ? quantityOf(s.replace(/\b(?:first|second|third|fourth|fifth) one\b/i,'')) : amount ? quantityOf(amount[1] || amount[2]) : 1
   if (action==='swap') {
-    const old = cart.items.find(i=>i.id===p.replace_id) || target
+    const old = target || cart.items.find(i=>i.id===pick(sourceText,shown))
     if (!old) return write('Which dish should I replace?')
     const source = catalogue.get(old.id)
     const less = /less spicy|milder/i.test(s)
     if (less && source.spice_level===0) return write('That dish is already at the lowest spice level.')
     if (less) f.max_spice=Math.min(f.max_spice??5,source.spice_level-1)
     const candidates = await search(less ? '' : p.query)
-    const replacement = requested || (p.dish_id!==old.id && p.dish_id) ||
+    const replacement = (requested!==old.id && requested) || (p.dish_id!==old.id && p.dish_id) ||
       candidates.find(d=>d.id!==old.id && !cart.items.some(i=>i.id===d.id))?.id
     if (!replacement) return write('No suitable replacement. Your cart is unchanged.')
     await call('add_to_cart',{...f,operation:'swap',replace_id:old.id,dish_id:replacement,quantity:old.quantity})

@@ -47,7 +47,7 @@ export function showDishDetails(s, shown, write, suggestedId) {
   if (!dish) return write('Which dish do you mean? You can use its name or number in the results.')
   const allergens = dish.allergens.length ? 'Listed allergens: '+dish.allergens.join(', ')+'.' : 'No allergens are listed.'
   write(dish.name+' at '+dish.restaurant+' costs ₹'+dish.price+'. It is '+dish.veg_type+
-    ', spice '+dish.spice_level+'/5. '+allergens+' Estimated delivery: '+dish.eta_minutes+' minutes (city estimate).')
+    ', spice '+dish.spice_level+'/5, rating '+dish.rating+'/5. '+allergens+' Estimated delivery: '+dish.eta_minutes+' minutes (city estimate).')
 }
 
 // Use the authenticated MCP search for every recommendation, including menus.

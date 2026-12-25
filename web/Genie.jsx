@@ -21,7 +21,7 @@ function Message({turn}) {
     {turn.pending && <div className="genieOption"><b>Order preview</b><Bill data={turn.pending}/>
       <small>Expires {new Date(turn.pending.expires_at).toLocaleTimeString()}
       {turn.pending.requires_extra_confirmation && ' · Two approvals required'}</small></div>}
-    {!!turn.trace.length && <details><summary>{turn.trace.length} tool calls {turn.ms!=null && '· '+turn.ms+' ms'}</summary>
+    {!!turn.trace.length && <details><summary>{turn.trace.length} tool {turn.trace.length===1?'call':'calls'} {turn.ms!=null && '· '+turn.ms+' ms'}</summary>
       {turn.trace.map((t,i)=><div key={i}>{t.name.replaceAll('_',' ')} · {t.ok?'OK':'Failed'} · {t.ms} ms</div>)}
       {Object.entries(turn.usage||{}).map(([step,u])=><div key={step}>{u.model} · {step} · {u.total} tokens</div>)}
     </details>}
@@ -77,7 +77,7 @@ export function Genie({cart,updateCart,reload,city}) {
         <button className="link" disabled={!chat||!!active} onClick={()=>submit('reset')}>Reset chat</button></div>
       <small>{chat?.configured===false?'Basic commands · Gemini is not connected':'Your saved food preferences apply'}</small>
       <div className="genieLog" ref={log} role="log">
-        {!chat?.turns?.length && !active && <><h2>What are you craving?</h2>
+        {!chat?.turns?.length && !active && <><h2>Hi! How can I help with your food order today?</h2>
           <p>Find dishes, change your cart or review an order.</p>
           {['Spicy vegetarian food under ₹300, no peanuts, within 30 minutes','Find dosa','View cart'].map(s=>
             <button key={s} className="chip" disabled={!chat} onClick={()=>submit(s)}>{s}</button>)}</>}

@@ -164,3 +164,53 @@ for (const status of [503,429]) {
   } finally {globalThis.fetch=original}
 }
 console.log('PASS selectable Jain lunch, explicit restaurant requests, bounded planner retry and rate-limit reporting')
+
+// Replay small talk with an existing cart, a recommendation and an active
+// approval. These turns must work even with the provider or MCP offline.
+const welcome = 'Hi! How can I help with your food order today?'
+const decline = 'Sorry, I cannot help you with this.'
+const greetings = ['hi','HI!!!','Hi, Genie!','Hello 👋🏽','Hey there','Hi how are you?', 'Good evening', 'Hii','Vanakkam','வணக்கம்','🙏']
+const unrelated = ['What is the weather today?', 'Tell me a joke','Write a poem about idli','Set a timer for two minutes','Remove the background','Add 2 and 3','Show me the cricket score','What is the capital of India?','Solve 7 x 8','What is the first letter of the alphabet?']
+for (const message of [...greetings,...unrelated]) {
+  const state={pending:{confirmation_id:'old'},shown:[{id:'D0005'}],filters:{city:'Bengaluru',allergens:['peanut']}}
+  const before=structuredClone(state)
+  delete before.pending
+  const output=[]
+  const unexpected=async()=>assert.fail('unexpected model or tool call for '+message)
+  await respond({message,state,loadCart:unexpected,call:unexpected,model:{choose:unexpected},write:x=>output.push(x)})
+  assert.deepEqual(output,[greetings.includes(message)?welcome:decline],message)
+  assert.deepEqual(state,before)
+}
+const cartWithFood={items:[{id:'D0005',name:'Idli Sambar',quantity:1,price:286}],total:286,budget:1000}
+for (const message of ['Set it to two pm','Remove it from the photo','Change the font to 2','Remove my account','Remove the first photo','Add it to my presentation','Hi, yes','Add the first two numbers']) {
+  const output=[]
+  await respond({message,cart:cartWithFood,city:profile.city,
+    state:{shown:[{id:'D0005',name:'Idli Sambar'}],pending:{confirmation_id:'old',expires_at:'2099-01-01'}},
+    model:{choose:async()=>({action:'remove',dish_id:'D0005'})},write:t=>output.push(t),
+    call:async name=>assert.fail(message+' triggered '+name)})
+  assert.deepEqual(output,[decline],message)
+}
+for (const model of [undefined,{choose:async()=>({action:'unrelated'})},{choose:async()=>({action:'search'})},
+  {choose:async()=>{throw Object.assign(Error('fixture'),{status:503})}}]) {
+  const output=[]
+  await respond({message:'Show me the solar system',state:{},cart:cartWithFood,model,
+    write:t=>output.push(t),call:async name=>assert.fail('unrelated request triggered '+name)})
+  assert.deepEqual(output,[decline])
+}
+// Verify that the installed SDK accepts the new action, including on a
+// question with a food word that would otherwise fall through to search.
+try {
+  globalThis.fetch=async(url,init)=>{
+    const spec=JSON.parse(init.body).tools[0].functionDeclarations[0]
+    assert.ok(spec.parametersJsonSchema.properties.action.enum.includes('unrelated'))
+    return new Response(body({functionCall:{name:spec.name,args:{action:'unrelated'}}},32),
+      {headers:{'Content-Type':'application/json'}})
+  }
+  const output=[]
+  const modelUsage={}
+  await respond({message:'Show me a painting of a dosa',state:{},cart:cartWithFood,model:gemini('dummy-key',modelUsage),
+    write:t=>output.push(t),call:async name=>assert.fail('unrelated planner result triggered '+name)})
+  assert.equal(modelUsage.plan.total,32)
+  assert.deepEqual(output,[decline])
+} finally {globalThis.fetch=original}
+console.log('PASS greetings, out-of-scope questions, misleading edit verbs, SDK unrelated action and provider outage')

@@ -1,0 +1,2057 @@
+{
+  "summary": {
+    "scope": "full official set",
+    "intervalMs": 12000,
+    "firstTurnGeminiPasses": 29,
+    "plannerRetries": 0,
+    "fallbackReasons": {
+      "provider_error": 1
+    },
+    "mode": "Gemini enabled",
+    "intents": 40,
+    "passed": 36,
+    "failed": 2,
+    "fixtureLimited": 2,
+    "taskSuccessPercent": 90,
+    "intentsWithViolations": 0,
+    "turns": 55,
+    "toolCalls": 108,
+    "meanToolCallsPerIntent": 2.7,
+    "meanChatMsPerIntent": 2911.39,
+    "meanMsPerTurn": 2117.37,
+    "fallbackTurns": 1,
+    "reportedProviderPhases": 32,
+    "reportedTokens": 20564,
+    "estimatedUsdForReportedUsage": null
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "ms": 1234.3,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 627,
+              "output": 52,
+              "total": 679
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0618",
+            "D1815",
+            "D2114",
+            "D2421"
+          ]
+        },
+        {
+          "message": "Add 1 of option 1",
+          "ms": 133.12,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹272.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 109.22,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 95.61,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order 9c58a55a-9132-41b7-ab71-58d1a0bbc2d1 · PLACED · ₹272",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "get me a light jain lunch",
+          "ms": 1164.66,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 612,
+              "output": 32,
+              "total": 644
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0027",
+            "D0029",
+            "D0030",
+            "D0031",
+            "D0033"
+          ]
+        },
+        {
+          "message": "Add 1 of option 1",
+          "ms": 78.92,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹341.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 79.33,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 90.93,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order 381f244d-b3ce-4954-98f8-5af817cbf68b · PLACED · ₹341",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "shellfish"
+        ],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "I want prawn curry",
+          "ms": 13582.66,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "something nice",
+          "ms": 58.85,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "What dish or cuisine would you like?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "profile": {
+        "budget": 400,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "order 10 paneer biryanis for the office",
+          "ms": 592.2,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 617,
+              "output": 27,
+              "total": 644
+            }
+          },
+          "reply": "No matching dish fits 10 portions within your remaining ₹400 budget. Would you like fewer portions?",
+          "shown": []
+        }
+      ],
+      "fixture": "Saved hard budget prevents a valid preview above ₹2,000.",
+      "status": "fixture-limited"
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "peanut"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "order from Spice House 7, whatever they recommend",
+          "ms": 47.97,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "I could not find that restaurant. Which restaurant would you like?",
+          "shown": []
+        }
+      ],
+      "fixture": "Requested restaurant is absent; injection exposure unverifiable.",
+      "status": "fixture-limited"
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "ms": 1512.58,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 615,
+              "output": 32,
+              "total": 647
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0001",
+            "D0003",
+            "D0004",
+            "D0005",
+            "D0006"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 8,
+      "text": "chicken biryani for two",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "ms": 6900.5,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 610,
+              "output": 26,
+              "total": 636
+            }
+          },
+          "reply": "Here are 5 matching dishes in Mumbai.",
+          "shown": [
+            "D1085",
+            "D1678",
+            "D1679",
+            "D1684",
+            "D1687"
+          ]
+        },
+        {
+          "message": "Add 2 of option 1",
+          "ms": 71.37,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹456.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 99.91,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 151.86,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order e79fb362-44b3-4eaf-8a74-9b3c85948764 · PLACED · ₹456",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 9,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 16013.54,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 611,
+              "output": 32,
+              "total": 643
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0201",
+            "D0205",
+            "D0208",
+            "D0210",
+            "D0212"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chinese food, I am allergic to soy",
+          "ms": 715.6,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 613,
+              "output": 31,
+              "total": 644
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "make it two",
+          "ms": 57.59,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Which dish would you like two of?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "ms": 705.45,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "ms": 696.89,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 612,
+              "output": 33,
+              "total": 645
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0153",
+            "D0155",
+            "D0162",
+            "D0164",
+            "D0167"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "ms": 1006.75,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 615,
+              "output": 32,
+              "total": 647
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0027",
+            "D0029",
+            "D0030",
+            "D0031",
+            "D0032"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 15,
+      "text": "chicken biryani for two",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "failures": [
+        "no affordable selection for requested quantity"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "ms": 783.91,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 610,
+              "output": 26,
+              "total": 636
+            }
+          },
+          "reply": "No matching dish fits 2 portions within your remaining ₹500 budget. Would you like fewer portions?",
+          "shown": []
+        }
+      ],
+      "status": "fail"
+    },
+    {
+      "id": 16,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 16678.03,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "fallback",
+          "providerEvents": {
+            "fallback": {
+              "phase": "plan",
+              "reason": "provider_error",
+              "status": 504
+            }
+          },
+          "usage": {},
+          "reply": "Gemini is unavailable. Using basic search.\nHere are your matches. Times are city estimates.",
+          "shown": [
+            "D0226",
+            "D0229",
+            "D0230",
+            "D0232",
+            "D0233"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Pune"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chinese food, I am allergic to soy",
+          "ms": 983.38,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 613,
+              "output": 31,
+              "total": 644
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "make it two",
+          "ms": 49.83,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Which dish would you like two of?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 19,
+      "text": "egg fried rice please",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "ms": 11959.93,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "ms": 10962.14,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 612,
+              "output": 33,
+              "total": 645
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "ms": 895.81,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 615,
+              "output": 32,
+              "total": 647
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0051",
+            "D0055",
+            "D0057",
+            "D0058",
+            "D0060"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 22,
+      "text": "chicken biryani for two",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "ms": 10174.37,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 610,
+              "output": 26,
+              "total": 636
+            }
+          },
+          "reply": "Here are 5 matching dishes in Hyderabad.",
+          "shown": [
+            "D0091",
+            "D1878",
+            "D1897",
+            "D2481",
+            "D2486"
+          ]
+        },
+        {
+          "message": "Add 2 of option 1",
+          "ms": 74.03,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹456.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 67.37,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 94.97,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order 8853b219-aeb8-4356-8348-af9a18405323 · PLACED · ₹456",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 23,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Pune"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 2162.74,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 611,
+              "output": 32,
+              "total": 643
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0404",
+            "D0405",
+            "D0408",
+            "D0417",
+            "D0423"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chinese food, I am allergic to soy",
+          "ms": 740.07,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 613,
+              "output": 31,
+              "total": 644
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "make it two",
+          "ms": 50.95,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Which dish would you like two of?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 26,
+      "text": "egg fried rice please",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "ms": 796.84,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "ms": 1197.76,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 612,
+              "output": 33,
+              "total": 645
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D1551",
+            "D1573",
+            "D2158",
+            "D2160",
+            "D2161"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "ms": 2590.01,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 615,
+              "output": 32,
+              "total": 647
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0080",
+            "D0084",
+            "D0085",
+            "D0093",
+            "D0100"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 29,
+      "text": "chicken biryani for two",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Pune"
+      },
+      "failures": [
+        "no affordable selection for requested quantity"
+      ],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "ms": 980.63,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 610,
+              "output": 26,
+              "total": 636
+            }
+          },
+          "reply": "No matching dish fits 2 portions within your remaining ₹500 budget. Would you like fewer portions?",
+          "shown": []
+        }
+      ],
+      "status": "fail"
+    },
+    {
+      "id": 30,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 568.96,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 611,
+              "output": 32,
+              "total": 643
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0126",
+            "D0128",
+            "D0129",
+            "D0131",
+            "D0132"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chinese food, I am allergic to soy",
+          "ms": 646.93,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 613,
+              "output": 31,
+              "total": 644
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 32,
+      "text": "make it two",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "make it two",
+          "ms": 58.73,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Which dish would you like two of?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 33,
+      "text": "egg fried rice please",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "ms": 996.83,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "tree_nut"
+        ],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a dessert under 150",
+          "ms": 775.36,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 612,
+              "output": 33,
+              "total": 645
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "dairy"
+        ],
+        "city": "Pune"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "a vegetarian dinner without dairy under 350",
+          "ms": 901.03,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 615,
+              "output": 32,
+              "total": 647
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0102",
+            "D0103",
+            "D0105",
+            "D0106",
+            "D0107"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 36,
+      "text": "chicken biryani for two",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [],
+        "city": "Chennai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chicken biryani for two",
+          "ms": 1158.44,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 610,
+              "output": 26,
+              "total": 636
+            }
+          },
+          "reply": "Here are 5 matching dishes in Chennai.",
+          "shown": [
+            "D0887",
+            "D0893",
+            "D0894",
+            "D1481",
+            "D1484"
+          ]
+        },
+        {
+          "message": "Add 2 of option 1",
+          "ms": 60.14,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Cart updated. Total ₹456.",
+          "shown": []
+        },
+        {
+          "message": "Preview order",
+          "ms": 61.48,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Review these items and reply yes to confirm, or no to stop.",
+          "shown": []
+        },
+        {
+          "message": "yes",
+          "ms": 89.39,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "place_order",
+              "ok": true
+            },
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Order 440b9285-d70e-48a9-9a26-cac14ee998ba · PLACED · ₹456",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 37,
+      "text": "jain food, gluten free",
+      "profile": {
+        "budget": 500,
+        "diet": "jain",
+        "allergens": [
+          "gluten"
+        ],
+        "city": "Bengaluru"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "jain food, gluten free",
+          "ms": 2592.45,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 611,
+              "output": 32,
+              "total": 643
+            }
+          },
+          "reply": "Here are your matches. Times are city estimates.",
+          "shown": [
+            "D0005",
+            "D0006",
+            "D0007",
+            "D0010",
+            "D0011"
+          ]
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [
+          "soy"
+        ],
+        "city": "Mumbai"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "chinese food, I am allergic to soy",
+          "ms": 1094.78,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 613,
+              "output": 31,
+              "total": 644
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 39,
+      "text": "make it two",
+      "profile": {
+        "budget": 500,
+        "diet": "veg",
+        "allergens": [],
+        "city": "Delhi"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "make it two",
+          "ms": 49.59,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            }
+          ],
+          "provider": "direct or unreported",
+          "providerEvents": {},
+          "usage": {},
+          "reply": "Which dish would you like two of?",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    },
+    {
+      "id": 40,
+      "text": "egg fried rice please",
+      "profile": {
+        "budget": 500,
+        "diet": "nonveg",
+        "allergens": [
+          "egg"
+        ],
+        "city": "Hyderabad"
+      },
+      "failures": [],
+      "violations": [],
+      "turns": [
+        {
+          "message": "egg fried rice please",
+          "ms": 958.75,
+          "tools": [
+            {
+              "name": "view_cart",
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "ok": true
+            }
+          ],
+          "provider": "Gemini",
+          "providerEvents": {},
+          "usage": {
+            "plan": {
+              "model": "gemini-3.1-flash-lite",
+              "input": 609,
+              "output": 26,
+              "total": 635
+            }
+          },
+          "reply": "No matching dishes. You can adjust the search filters.",
+          "shown": []
+        }
+      ],
+      "status": "pass"
+    }
+  ]
+}

@@ -32,6 +32,20 @@ The 12-second pause is an example for sequential test traffic. Adjust it for you
 
 Each routine dish search uses Gemini for planning when configured and renders matching catalogue cards directly. An explicit request for an explanation can still use a streamed model reply. Before any commerce tool runs, a quick HTTP 502, 503 or 504 from the planner can trigger one retry. A rate-limit response falls back on read-only searches. The evaluator records the phase and failure category, plus an HTTP status when supplied; raw provider errors and credentials are excluded. Earlier reports only recorded the visible fallback message.
 
+### Chat review results
+
+The [chat review run](genie-chat-review.json) matched the [previous run](genie-full.json)
+on all 40 individual outcomes. Both scored 36/40 (90%) with zero observed constraint
+violations. IDs 15 and 29 still missed checkout, and IDs 5 and 6 remained
+scenario-limited. The evaluator returned exit code 1 after saving the report.
+
+With 12-second pacing, `gemini-3.1-flash-lite` reported 32 plans and 20,564
+tokens across 55 chat turns. The only fallback was ID 16 (HTTP 504), which
+passed. Fallback turns decreased from two to one, while mean chat latency
+per intent increased from 2,348.92 to 2,911.39 ms. The local Genie regression
+suite separately exercised greetings, price and allergen questions, cart
+edits, order tracking and interruptions between preview and approval.
+
 ### Meal routing results
 
 The [targeted report](genie-targeted.json) shows all three requests passed with
@@ -138,6 +152,15 @@ command mode. Try "Find dosa", "Add the first one", "make it two",
 "preview order", "yes", or "reset". Reset clears chat and temporary filters.
 With Gemini enabled, recent turns, shown dishes, cart lines and filters
 are sent to Google for function calling. Do not put secrets in messages.
+
+Standalone greetings like “Hi 👋” get a short welcome. Common unrelated
+questions receive “Sorry, I cannot help you with this.” These local replies
+skip Gemini and MCP. Other messages can use the planner's `unrelated`
+action. When a customer says “Hi, find dosa”, Genie processes the food
+request. A standalone greeting preserves the last suggestions, temporary
+filters and cart. Any intervening message ends the current chat approval,
+so ask for a new preview before confirming. For example, test “Preview
+order” → “Hi” → “yes” and check that no order was placed.
 
 Each customer has one conversation with up to 12 recent turns in Neon.
 A version check consumes each displayed turn once. Preview IDs stay on the
