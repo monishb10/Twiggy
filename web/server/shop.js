@@ -175,11 +175,18 @@ export function decideCartChange(user, method, input) {
   return { cart, next }
 }
 
-export async function changeCart(owner, method, input) {
+export async function changeCart(owner, method, input, additionalIds=[]) {
   // Retry against the latest state if another tab updates the cart or profile.
   for (let attempt = 0; attempt < 3; attempt++) {
     const user = await readCustomer(owner)
-    const { cart, next } = decideCartChange(user, method, input)
+    // Validate the entire selection in memory before the single guarded write.
+    // On a concurrent edit, rebuild the whole proposal from the latest row.
+    let { cart, next } = decideCartChange(user, method, input)
+    for (const dish_id of additionalIds) {
+      const proposal = decideCartChange({...user,cart}, 'POST', {...input,dish_id})
+      cart = proposal.cart
+      next = proposal.next
+    }
     const updated = await one(`UPDATE food_users SET cart=$1, cart_revision=cart_revision+1, checkout=NULL
       WHERE id=$2 AND cart=$3 AND profile=$4
       AND COALESCE(genie #> '{filters,allergens}', '[]'::jsonb)=$5::jsonb RETURNING id`,

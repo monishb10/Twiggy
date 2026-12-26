@@ -37,7 +37,8 @@ async function customer(budget=300, withDelivery=true) {
 }
 
 try {
-assert.equal((await fetch(base+'/api/genie')).status,401)
+// Do not reuse the anonymous socket across a slow first database startup.
+assert.equal((await fetch(base+'/api/genie',{headers:{Connection:'close'}})).status,401)
 const a=await customer(300,false)
 const greeting='Hi! How can I help with your food order today?'
 const decline='Sorry, I cannot help you with this.'
@@ -209,6 +210,41 @@ assert.deepEqual((await c.api('profile')).profile.allergens,['soy'])
 assert.equal((await c.api('cart',unsafe)).total,148)
 await c.api('cart',unsafe,'DELETE')
 console.log('PASS combined exclusions, direct add, shared cart warning, preview, stale approval, reset and saved profile')
+// The displayed positions, rather than a new search, determine the two IDs.
+const group=await customer(4000)
+const missing=await group.say('add the first two in the cart')
+assert.match(missing.reply,/Which dishes/)
+assert.equal(missing.cart.total,0)
+const options=await group.say('find vegetarian food in Bengaluru')
+assert.ok(options.shown.length>=2)
+const firstPair=options.shown.slice(0,2)
+const pair=await group.say('add the first two in the cart')
+assert.deepEqual(pair.trace.map(t=>t.name),['view_cart','add_to_cart'])
+assert.equal(pair.cart.items.length,2)
+assert.equal(pair.cart.total,firstPair.reduce((sum,d)=>sum+d.price,0))
+for (const d of firstPair) assert.equal(pair.cart.items.find(i=>i.id===d.id)?.quantity,1)
+const noodles=await group.say('i need noddles')
+assert.ok(noodles.shown?.length && noodles.shown.every(d=>/noodles/i.test(d.name)))
+assert.deepEqual(noodles.trace.map(t=>t.name),['view_cart','search_restaurants'])
+assert.deepEqual(noodles.cart,pair.cart)
+const savedPair=await group.api('cart')
+for (const msg of ['add the first two numbers','add the first two to my presentation',
+  'do not add the first two','add the first 6 to my cart','add the first or second','add both']) {
+  const reply=await group.say(msg)
+  assert.ok(!reply.trace.some(t=>t.name==='add_to_cart'),msg)
+  assert.deepEqual(await group.api('cart'),savedPair,msg)
+}
+const doubled=await group.say('add two of the first one')
+assert.equal(doubled.cart.items.find(i=>i.id===noodles.shown[0].id)?.quantity,2)
+const limited=await customer(500)
+await limited.say('find vegetarian food in Bengaluru')
+const over=await limited.say('Please add the first 2 to my cart')
+assert.match(over.reply,/exceeds/)
+assert.deepEqual((await limited.api('cart')).items,[])
+const restricted=await group.say('find noddles without soy')
+assert.match(restricted.reply,/No matching dishes/)
+assert.equal((await group.say('add first and second')).cart.total,doubled.cart.total)
+console.log('PASS first two, quantities, typo search, unrelated text, budget rollback and allergen filters')
 console.log({turns:metrics.length,tools:metrics.reduce((s,t)=>s+t.calls,0),
   latencyMs:metrics.reduce((s,t)=>s+t.ms,0),providerUsage:metrics.flatMap(t=>Object.values(t.usage))})
 } finally {server.close()}

@@ -99,13 +99,17 @@ export function createTools(owner) {
         dishes: menuWithEstimates(restaurant, dishes.filter(d => d.restaurant_id === restaurant_id)) }
     })
 
-  tool('add_to_cart', 'Default increment adds quantity (default 1) again. set changes an existing line to a final quantity. remove deletes it. swap replaces replace_id atomically with dish_id using the original quantity. Repeat any one-time restrictions.',
+  tool('add_to_cart', 'Default increment adds quantity (default 1) again. For one each of several distinct dishes, include additional_dish_ids. All succeed or none are added. set changes an existing line to a final quantity. remove deletes it. swap replaces replace_id atomically with dish_id using the original quantity. Repeat any one-time restrictions.',
     { dish_id: text, quantity: int.min(1).max(999).default(1), ...restrictions, ...bounds,
+      additional_dish_ids: z.array(text).min(1).max(4).optional(),
       operation: z.enum(['increment','set','remove','swap']).default('increment'), replace_id: text.optional() }, cart,
-    async ({operation, ...args}) => {
+    async ({operation, additional_dish_ids:extra=[], ...args}) => {
+      if (extra.length && (operation!=='increment' || args.quantity!==1 || args.replace_id!==undefined ||
+          new Set([args.dish_id,...extra]).size!==extra.length+1))
+        throw new ShopError('Choose distinct dishes and increment each by one.')
       const method = {increment:'POST',set:'PUT',remove:'DELETE',swap:'SWAP'}[operation]
       const filters = Object.keys(bounds).some(k=>args[k] !== undefined) ? query(args) : undefined
-      return balance(await changeCart(owner, method, {...args, filters}))
+      return balance(await changeCart(owner, method, {...args, filters}, extra))
     })
   tool('view_cart', 'Show saved quantities, unit prices, total and remaining budget in INR.',
     {}, cart, async () => balance(viewCart(await user())))

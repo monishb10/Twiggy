@@ -259,6 +259,12 @@ run `Set-Clipboard -Value ''` to clear the clipboard.
    items outside the customer's preferences.
 3. `add_to_cart` with `{"dish_id":"D0005","quantity":1}` increments quantity.
    `view_cart` with `{}` shows ₹286 and ₹14 remaining. A second add fails.
+   For one each of several different dishes, use a single `add_to_cart` call
+   such as `{"dish_id":"D0005","additional_dish_ids":["D0007"]}`. Up to four
+   extra IDs are allowed with increment and quantity one. The entire selection
+   must fit the budget and restrictions before the cart is saved. In Genie,
+   “add the first two” selects the first two displayed dishes, while “add
+   two of the first one” adds two portions of the first dish.
 4. `preview_order` with `{}` produces a five-minute confirmation ID. Show
    the exact items and total and wait for approval. Above ₹2,000 ask for a
    second explicit approval. The client must collect these decisions from

@@ -237,3 +237,23 @@ await respond({message:'Dessert without peanuts or dairy',city:profile.city,stat
   }})
 assert.deepEqual(excludedState.shown,[])
 console.log('PASS multi-allergen parsing and incomplete planner exclusion list')
+
+// These grounded turns must work even if the planner would decline them.
+const directState={}
+const directTools=[]
+for (const message of ['i need noddles','add the first two in the cart']) {
+  await respond({message,state:directState,city:profile.city,cart:{items:[],total:0,budget:4000},
+    model:{choose:async()=>assert.fail('Unexpected planner request')},write:()=>{},
+    call:async(name,args)=>{
+      directTools.push(name)
+      if (name==='search_restaurants') {
+        assert.equal(args.q,'noodles')
+        return searchDishes(profile,args)
+      }
+      assert.equal(args.dish_id,directState.shown[0].id)
+      assert.deepEqual(args.additional_dish_ids,[directState.shown[1].id])
+      return {total:directState.shown[0].price+directState.shown[1].price}
+    }})
+}
+assert.deepEqual(directTools,['search_restaurants','add_to_cart'])
+console.log('PASS direct typo search and multi-add with planner configured')

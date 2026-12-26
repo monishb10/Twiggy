@@ -1,4 +1,4 @@
-import { conversation, orderingContext, implicitCartTarget, selectionEdit, unrelated, welcome } from './conversation.js'
+import { conversation, groupSelection, orderingContext, implicitCartTarget, selectionEdit, unrelated, welcome } from './conversation.js'
 import { dishes } from './catalogue.js'
 import { allergenLabel, statedAllergens } from './allergens.js'
 import { browse, dishQuery, ordinalIndex, showDishDetails, namedRestaurant } from './catalogue-chat.js'
@@ -82,6 +82,22 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   if (from && !namedRestaurant(s))
     return write('I could not find that restaurant. Which restaurant would you like?')
   const direct = command(s)
+  // Only correct known dish spellings on reads. Never guess an ID for a cart edit.
+  if (direct==='search') s=s.replace(/\b(?:noddles?|noodels|noodls|noodle)\b/gi,'noodles')
+  const shown = state.shown || []
+  if (direct==='add') {
+    const selected = groupSelection(s,shown)
+    if (selected) {
+      if (!selected.length) return write(shown.length
+        ? 'Which dishes should I add? Please choose from the '+shown.length+' displayed options.'
+        : 'Which dishes would you like me to find first?')
+      const [first,...rest] = selected
+      const updated = await call('add_to_cart',{...state.filters, dish_id:first.id,
+        additional_dish_ids:rest.map(d=>d.id)})
+      const names = new Intl.ListFormat('en-IN').format(selected.map(d=>d.name))
+      return write('Added one each of '+names+'. Cart total ₹'+updated.total+'.')
+    }
+  }
   const inScope = orderingContext(s) || statedAllergens(s).length>0
   // A verb and a number alone don't identify a cart change.
   const edit = ['add','set','swap','remove'].includes(direct)
@@ -103,7 +119,6 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
       (total > cart.budget ? ', above your ₹'+cart.budget+' budget.' : ', within your ₹'+cart.budget+' budget.'))
   }
   if (direct === 'clarify') return write('Would you like information about a dish or a change to your cart?')
-  const shown = state.shown || []
   // Explicit references and commands already have an authoritative source.
   const details = /\b(allergen|allergens|contain|contains|peanuts?|dairy|gluten|spicy|spice|cost|price|how much|rating|veg|vegetarian|jain|delivery|eta)\b/i.test(s)
   if (direct==='search' && details && ordinalIndex(s)>=0 && shown.length && !/\brestaurant\b/i.test(s))
@@ -115,7 +130,10 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   }
   const explicitMenu = /\bmenu\b/i.test(s) && (ordinalIndex(s)>=0 || namedRestaurant(s))
   let p={action:direct}
-  const needsPlanner = direct==='search' ? !explicitMenu :
+  // A short, literal dish request is already grounded in the catalogue.
+  const plainDish = s.toLowerCase().replace(/^(?:please )?(?:i (?:need|want|would like)|i'd like|find|show|get)(?: me)? (?:some )?/,'')
+    .replace(/(?: please)?[!.? ]*$/,'')
+  const needsPlanner = direct==='search' ? !explicitMenu && dishQuery(s)!==plainDish :
     direct==='swap' ? !/less spicy|milder/i.test(s) : direct==='add' && !exactId(s) && ordinalIndex(s)<0
   if (direct==='search' && !inScope && !model) return write(unrelated)
   if (model && needsPlanner) {

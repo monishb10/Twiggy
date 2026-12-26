@@ -56,5 +56,27 @@ export function implicitCartTarget(message) {
 export function selectionEdit(message) {
   const s = message.replace(/^(?:(?:can|could|would) you |please )+/i,'')
     .replace(/(?: please)?[!.? ]*$/i,'')
-  return /^(?:add|remove) (?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:of )?)?(?:the )?(?:(?:first|second|third|fourth|fifth|\d(?:st|nd|rd|th))(?: (?:one|dish|item|option))?|(?:option|item|number) [1-9]|it|that one|this one)(?: (?:to|from) (?:my |the )?cart)?$/i.test(s)
+  return /^(?:add|remove) (?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:of )?)?(?:the )?(?:(?:first|second|third|fourth|fifth|\d(?:st|nd|rd|th))(?: (?:one|dish|item|option))?|(?:option|item|number) [1-9]|it|that one|this one)(?: (?:to|in|into|from) (?:my |the )?cart)?$/i.test(s)
+}
+
+// Match whole commands only. "First two" selects positions, whereas
+// "two of the first" belongs to the ordinary single-item quantity path.
+export function groupSelection(message, shown) {
+  const phrase = message.toLowerCase().trim().replace(/\s+/g,' ')
+    .replace(/^(?:(?:can|could|would) you |please )+/,'')
+    .replace(/(?:,? please)?[!.? ]*$/,'')
+  const selection = phrase.match(/^add (?:the )?(.+?)(?: (?:to|in|into) (?:my |the )?(?:cart|basket))?$/)?.[1]
+  if (!selection) return
+  const prefix = selection.match(/^(?:first|top) (two|three|four|five|\d+)(?: (?:dishes|items|options|ones|results))?$/)
+  if (prefix) {
+    const count = ({two:2,three:3,four:4,five:5})[prefix[1]] ?? Number(prefix[1])
+    return count >= 2 && count <= shown.length ? shown.slice(0,count) : []
+  }
+  if (/^both(?: (?:of them|dishes|items|options))?$/.test(selection))
+    return shown.length===2 ? shown : []
+  const pair = selection.match(/^(first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th) (?:and|&) (?:the )?(first|second|third|fourth|fifth|1st|2nd|3rd|4th|5th)(?: (?:dishes|items|options|ones))?$/)
+  if (pair) {
+    const a = shown[ordinalIndex(pair[1])], b = shown[ordinalIndex(pair[2])]
+    return a && b && a.id!==b.id ? [a,b] : []
+  }
 }
