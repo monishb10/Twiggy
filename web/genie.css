@@ -1,18 +1,174 @@
-.genieGrid{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start}
-.genieChat{background:white;padding:clamp(16px,3vw,32px);border-radius:24px;min-width:0}
-.genieChat h1{font-size:30px;display:flex;align-items:center;gap:10px}
-.genieChat h1 svg,.genieChat summary{color:var(--orange)}
-.genieLog{height:clamp(300px,52svh,680px);overflow:auto;overflow-wrap:anywhere;margin:16px 0;padding:14px 6px;border-block:1px solid var(--edge)}
-.genieLog .chip{white-space:normal;text-align:left;height:auto;padding:10px;margin-top:10px}
-.genieLog article{margin-bottom:18px}
-.genieLog .question{width:fit-content;max-width:90%;margin:0 0 12px auto;border-radius:16px 16px 2px 16px;background:#fff0df;padding:10px 16px}
-.genieOption{padding:12px;margin:10px 0;border-radius:14px;background:#fffaf5;border:1px solid var(--edge)}
-.genieChat details{font-size:14px;margin:10px 0}
-.genieChat summary{cursor:pointer}
-.genieChat form,.genieBill>div{display:flex;justify-content:space-between;gap:12px}
-.genieChat input{min-width:0;flex:1;padding:12px;border:1px solid #baafa9;border-radius:14px;font:inherit}
-.genieBill>div{margin:12px 0}
-.genieGrid .cart .primary{margin-top:14px}
-@media(max-width:800px){.genieGrid{grid-template-columns:1fr}.genieLog{height:42svh}.navPages{gap:10px;font-size:14px;justify-content:space-between}}
+/* Keep the transcript independently scrollable and the composer in view. */
+main:has(.genieGrid){padding-block:24px}
+.accountScene:has(.genieGrid){padding:0;min-height:0}
+.genieGrid{
+  --gutter:clamp(18px,2vw,30px);
+  display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start;
+}
+.genieChat,.genieGrid .cart{background:white;border-radius:24px;box-shadow:0 8px 30px #1d0b021a;min-width:0}
+.genieChat{
+  display:flex;flex-direction:column;height:clamp(460px,calc(100dvh - 130px),940px);
+  overflow-wrap:anywhere;
+}
+.genieHeader{display:flex;align-items:center;gap:12px;padding:18px var(--gutter);border-bottom:1px solid var(--edge)}
+.genieHeader h1{font-size:24px}
+.genieHeader small,.genieInfo small{display:block;font-size:13px;line-height:1.4;margin-top:3px}
+.genieHeader button{font-size:14px;color:var(--muted);min-height:40px;padding:0 10px;gap:7px;border-radius:12px}
+.genieHeader button:first-of-type{margin-left:auto}
+.genieHeader button:hover{color:var(--orange);background:var(--warm)}
+.genieHeader button svg,.genieGrid .browseLink svg{width:17px;height:17px}
+.genieAvatar{
+  flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
+  background:linear-gradient(140deg,#ef701d,#ba3906);color:white;
+}
+.genieHeader .genieAvatar svg{width:25px;height:25px}
+.genieAvoid{color:#80340c;background:#fff4e9;padding:7px var(--gutter)}
+.genieLog{
+  flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px var(--gutter);
+  scrollbar-width:thin;scrollbar-color:#ded5cd transparent;overflow-anchor:none;
+}
+.genieLog:focus-visible{outline:2px solid var(--orange);outline-offset:-3px}
+.genieLog article+article{margin-top:24px}
+.genieLog p{white-space:pre-line;color:var(--ink);line-height:1.55}
+.genieLog .question{
+  width:fit-content;max-width:85%;margin:0 0 16px auto;
+  border-radius:18px 18px 4px 18px;background:#ffecdc;padding:10px 16px;color:#522710;
+}
+.genieResponse{display:grid;grid-template-columns:32px minmax(0,1fr);gap:12px}
+.genieResponse .genieAvatar{width:32px;height:32px;color:var(--orange);background:var(--warm);border-radius:11px}
+.genieResponse p{padding-top:3px}
+.genieTyping{display:flex;align-items:center;gap:5px;height:32px}
+.genieTyping i{width:6px;height:6px;border-radius:50%;background:var(--orange)}
+@media(prefers-reduced-motion:no-preference){
+  .genieTyping i{animation:geniePulse 1.1s ease-in-out infinite}
+  .genieTyping i:nth-of-type(2){animation-delay:.14s}
+  .genieTyping i:nth-of-type(3){animation-delay:.28s}
+}
+@keyframes geniePulse{0%,65%,100%{opacity:.45}32%{opacity:1;transform:translateY(-3px)}}
+.genieChat form{
+  display:flex;align-items:center;gap:6px;margin:12px var(--gutter) 20px;
+  border:1px solid #d8cfc6;border-radius:19px;padding:6px;
+  box-shadow:0 3px 14px #79370b0d;
+}
+.genieChat form:focus-within{border-color:var(--orange);box-shadow:0 0 0 3px #fce5d8}
+.genieChat input{min-width:0;flex:1;border:0;outline:none;padding:8px 0 8px 10px;background:transparent}
+.genieChat form .primary{width:44px;min-height:44px;padding:0;flex:none;border-radius:14px}
+.genieChat form .primary:disabled{background:#fff0e3;color:var(--orange);opacity:1}
+.genieChat [role=alert]{margin-inline:var(--gutter)}
 
-.genieLog article > p { white-space: pre-line; }
+/* Starter suggestions */
+.genieWelcome{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  min-height:100%;text-align:center;padding-block:15px;
+}
+.geniePhotos{display:flex;align-items:center;margin:0 0 24px}
+.geniePhotos img{
+  width:86px;height:86px;object-fit:cover;border:4px solid white;
+  border-radius:26px;box-shadow:0 5px 15px #74340422;transform:rotate(-12deg);
+}
+.geniePhotos img:last-child{transform:rotate(12deg)}
+.geniePhotos img:nth-child(2){margin-inline:-10px;z-index:1;transform:translateY(-9px)}
+.genieWelcome h2{font-size:clamp(25px,2.5vw,36px);margin-bottom:10px}
+.genieWelcome p{color:var(--muted)}
+.genieWelcome .wrap{margin-top:22px;justify-content:center}
+.genieWelcome svg,.genieMeta svg{color:var(--orange)}
+
+/* Keep every price intact, even in a narrow chat. */
+.genieOption,.genieReceipt{border:1px solid var(--edge);border-radius:17px;margin-top:12px;padding:14px}
+.genieOption{
+  display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:15px;align-items:center;
+  box-shadow:0 2px 5px #4b220708;
+}
+.genieThumb{position:relative}
+.genieThumb img{display:block;object-fit:cover;width:100%;aspect-ratio:1;border-radius:12px}
+.genieThumb b{
+  position:absolute;left:5px;top:5px;font-size:13px;line-height:23px;min-width:23px;
+  border-radius:8px;background:white;text-align:center;box-shadow:0 1px 4px #0002;
+}
+.genieInfo>div:first-child,.genieBill>div,.genieBudget>div,.genieActivity section>div{
+  display:flex;justify-content:space-between;gap:12px;
+}
+.genieInfo>div:first-child{flex-wrap:wrap;gap:2px 10px}
+.genieInfo>span,.genieMeta,.genieBudget,.genieEmpty p,.genieActivity section>div{font-size:14px;color:var(--muted)}
+.genieMeta,.genieMeta span{display:flex;align-items:center;gap:4px}
+.genieMeta{flex-wrap:wrap;gap:3px 12px;margin:6px 0;font-size:13px}
+.genieMeta svg,.genieOption button svg{width:15px;height:15px}
+.genieOption button{
+  align-self:end;border-radius:11px;background:#fff6ee;border:1px solid #efc4a6;
+  color:var(--orange);min-height:40px;padding:0 13px;font-size:14px;gap:3px;
+}
+.genieOption button:hover{background:var(--warm);border-color:var(--orange)}
+.genieReceipt{background:#fffbf7}
+.genieBill>div{margin-top:14px}
+.genieBill>div:last-child{border-top:1px solid var(--edge);padding:12px 0 4px}
+.genieBill span{min-width:0;overflow-wrap:anywhere}
+.genieBill small{display:block}
+.genieBill b,.genieBill strong,.genieInfo b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.genieApproval{margin:12px 0 0 44px}
+.genieApproval .chip{min-height:46px;min-width:60px}
+.genieGrid .cart{overflow-wrap:anywhere}
+.genieGrid .cart h2{font-size:20px}
+.genieEmpty{display:grid;justify-items:center;text-align:center;padding:22px 0 10px;gap:6px}
+.genieEmpty p{max-width:21ch}
+.genieBudget{margin-top:12px}
+.genieBudget>div{flex-wrap:wrap;gap:6px}
+.genieBudget progress{height:6px;background:#f4eee9}
+.genieBudget progress::-webkit-progress-bar{background:#f4eee9}
+.genieGrid .cart .primary{margin-top:20px;width:100%}
+.genieGrid .browseLink{justify-content:center;font-size:15px;margin-top:12px;min-height:40px;padding:0}
+.genieGrid .browseLink:hover{text-decoration:underline}
+.genieActivity section{padding:16px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+.genieActivity h3{font-size:16px}
+.genieActivity small{display:block;margin-top:4px}
+.genieActivity section>div{margin-top:8px;flex-wrap:wrap;gap:4px 12px}
+
+@media(max-width:1050px){
+  .genieGrid{grid-template-columns:minmax(0,1fr) 265px;gap:14px}
+  .genieHeader{gap:8px}
+  .genieHeader button{min-width:42px}
+  .genieHeader button span{display:none}
+}
+@media(max-width:850px){
+  .genieGrid{grid-template-columns:minmax(0,1fr)}
+  .genieChat{height:clamp(450px,calc(100dvh - 132px),810px)}
+  .genieGrid .cart{padding:20px}
+}
+@media(max-width:700px){
+  main:has(.genieGrid){padding-block:12px}
+  .genieGrid{--gutter:14px}
+  .genieChat{height:clamp(405px,calc(100dvh - 148px),780px);border-radius:20px}
+  .genieHeader{padding:12px var(--gutter);gap:6px}
+  .genieHeader h1{font-size:20px}
+  .genieHeader small{font-size:12px}
+  .genieHeader .genieAvatar{width:35px;height:35px;border-radius:12px;margin-right:3px}
+  .genieHeader .genieAvatar svg{width:20px;height:20px}
+  .genieLog{padding-block:15px;font-size:15px}
+  .genieChat form{margin:6px 12px 12px;padding:4px}
+  .genieHeader button{padding:0;min-width:38px}
+  .genieWelcome .wrap{gap:6px;margin-top:16px}
+  .genieWelcome .chip{font-size:13px;padding:6px 10px}
+  .geniePhotos img{width:64px;height:64px;border-radius:19px;border-width:3px}
+  .genieResponse{display:block}
+  .genieResponse .genieAvatar{float:left;width:26px;height:26px;margin-right:8px}
+  .genieResponse .genieAvatar svg{width:16px;height:16px}
+  .genieResponse p{padding-top:2px}
+  .genieApproval{margin-left:0}
+}
+@media(max-width:600px),(min-width:851px) and (max-width:1000px){
+  .genieOption{grid-template-columns:78px minmax(0,1fr);align-items:start;gap:8px 12px;padding:10px}
+  .genieOption button{grid-column:1;grid-row:2;min-height:42px;padding:0 6px;align-self:start}
+  .genieInfo{grid-column:2;grid-row:1/3}
+  .genieInfo>div:first-child{display:grid;gap:2px;line-height:1.35}
+  .genieInfo>span{font-size:13px}
+  .genieMeta{font-size:12px}
+  .genieChat{height:clamp(400px,calc(100dvh - 172px),780px)}
+  .genieReceipt{padding:12px}
+  .genieApproval .primary{padding:0 12px;font-size:14px}
+}
+@media(max-width:370px){
+  .genieGrid{--gutter:10px}
+  .genieOption{grid-template-columns:62px minmax(0,1fr);gap:7px}
+  .genieHeader .genieAvatar{display:none}
+  .genieWelcome{padding:0}
+  .geniePhotos{display:none}
+}

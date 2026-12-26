@@ -172,6 +172,10 @@ HTTP-only session as a bearer on the fixed MCP URL. Vite uses the local
 loopback port. Production uses `https://twiggy-genie-brown.vercel.app/mcp`.
 There is no evaluation account in this path.
 
+Choose **Activity** (the pulse icon on mobile) in the Genie header to inspect
+live MCP calls, results, timings and available token counts. This panel
+stays closed by default. Press Escape to return to the conversation.
+
 Set `GEMINI_API_KEY` in ignored `web/.env.local` and restart Vite. Add the
 same server variable to the twiggy-genie Vercel project in Production
 and redeploy. Never use a VITE_ prefix. The default Gemini model is
