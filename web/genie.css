@@ -5,7 +5,7 @@ main:has(.genieGrid){padding-block:24px}
   --gutter:clamp(18px,2vw,30px);
   display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px;align-items:start;
 }
-.genieChat,.genieGrid .cart{background:white;border-radius:24px;box-shadow:0 8px 30px #1d0b021a;min-width:0}
+.genieChat{background:white;border-radius:24px;box-shadow:0 8px 30px #1d0b021a;min-width:0}
 .genieChat{
   display:flex;flex-direction:column;height:clamp(460px,calc(100dvh - 130px),940px);
   overflow-wrap:anywhere;
@@ -16,7 +16,7 @@ main:has(.genieGrid){padding-block:24px}
 .genieHeader button{font-size:14px;color:var(--muted);min-height:40px;padding:0 10px;gap:7px;border-radius:12px}
 .genieHeader button:first-of-type{margin-left:auto}
 .genieHeader button:hover{color:var(--orange);background:var(--warm)}
-.genieHeader button svg,.genieGrid .browseLink svg{width:17px;height:17px}
+.genieHeader button svg{width:17px;height:17px}
 .genieAvatar{
   flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
   background:linear-gradient(140deg,#ef701d,#ba3906);color:white;
@@ -85,11 +85,11 @@ main:has(.genieGrid){padding-block:24px}
   position:absolute;left:5px;top:5px;font-size:13px;line-height:23px;min-width:23px;
   border-radius:8px;background:white;text-align:center;box-shadow:0 1px 4px #0002;
 }
-.genieInfo>div:first-child,.genieBill>div,.genieBudget>div,.genieActivity section>div{
+.genieInfo>div:first-child,.genieBill>div,.genieActivity section>div{
   display:flex;justify-content:space-between;gap:12px;
 }
 .genieInfo>div:first-child{flex-wrap:wrap;gap:2px 10px}
-.genieInfo>span,.genieMeta,.genieBudget,.genieEmpty p,.genieActivity section>div{font-size:14px;color:var(--muted)}
+.genieInfo>span,.genieMeta,.genieActivity section>div{font-size:14px;color:var(--muted)}
 .genieMeta,.genieMeta span{display:flex;align-items:center;gap:4px}
 .genieMeta{flex-wrap:wrap;gap:3px 12px;margin:6px 0;font-size:13px}
 .genieMeta svg,.genieOption button svg{width:15px;height:15px}
@@ -106,17 +106,7 @@ main:has(.genieGrid){padding-block:24px}
 .genieBill b,.genieBill strong,.genieInfo b{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 .genieApproval{margin:12px 0 0 44px}
 .genieApproval .chip{min-height:46px;min-width:60px}
-.genieGrid .cart{overflow-wrap:anywhere}
-.genieGrid .cart h2{font-size:20px}
-.genieEmpty{display:grid;justify-items:center;text-align:center;padding:22px 0 10px;gap:6px}
-.genieEmpty p{max-width:21ch}
-.genieBudget{margin-top:12px}
-.genieBudget>div{flex-wrap:wrap;gap:6px}
-.genieBudget progress{height:6px;background:#f4eee9}
-.genieBudget progress::-webkit-progress-bar{background:#f4eee9}
-.genieGrid .cart .primary{margin-top:20px;width:100%}
-.genieGrid .browseLink{justify-content:center;font-size:15px;margin-top:12px;min-height:40px;padding:0}
-.genieGrid .browseLink:hover{text-decoration:underline}
+.genieReview{margin:12px 0 0 auto;color:var(--orange)}
 .genieActivity section{padding:16px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
 .genieActivity h3{font-size:16px}
 .genieActivity small{display:block;margin-top:4px}
@@ -130,13 +120,12 @@ main:has(.genieGrid){padding-block:24px}
 }
 @media(max-width:850px){
   .genieGrid{grid-template-columns:minmax(0,1fr)}
-  .genieChat{height:clamp(450px,calc(100dvh - 132px),810px)}
-  .genieGrid .cart{padding:20px}
+  .genieChat{height:clamp(450px,calc(100dvh - 252px),810px)}
 }
 @media(max-width:700px){
   main:has(.genieGrid){padding-block:12px}
   .genieGrid{--gutter:14px}
-  .genieChat{height:clamp(405px,calc(100dvh - 148px),780px);border-radius:20px}
+  .genieChat{height:clamp(405px,calc(100dvh - 266px),780px);border-radius:20px}
   .genieHeader{padding:12px var(--gutter);gap:6px}
   .genieHeader h1{font-size:20px}
   .genieHeader small{font-size:12px}
@@ -161,11 +150,19 @@ main:has(.genieGrid){padding-block:24px}
   .genieInfo>div:first-child{display:grid;gap:2px;line-height:1.35}
   .genieInfo>span{font-size:13px}
   .genieMeta{font-size:12px}
-  .genieChat{height:clamp(400px,calc(100dvh - 172px),780px)}
   .genieReceipt{padding:12px}
   .genieApproval .primary{padding:0 12px;font-size:14px}
 }
+@media(max-width:600px){
+  .genieChat{height:clamp(405px,calc(100dvh - 286px),780px)}
+}
+@media(max-width:600px) and (max-height:780px){
+  .genieWelcome{padding:0}
+  .genieWelcome .wrap{margin-top:10px}
+  .geniePhotos{display:none}
+}
 @media(max-width:370px){
+  .genieWelcome .chip svg{display:none}
   .genieGrid{--gutter:10px}
   .genieOption{grid-template-columns:62px minmax(0,1fr);gap:7px}
   .genieHeader .genieAvatar{display:none}

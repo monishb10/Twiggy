@@ -9,6 +9,7 @@ import {Orders, Checkout} from './Orders.jsx'
 import {AccountSummary, MatchingDishes} from './AccountExtras.jsx'
 import './style.css'
 import { Genie } from './Genie.jsx'
+import { FoodQuote } from './FoodQuote.jsx'
 
 const blank = { allergens:[] }
 const route = () => {
@@ -199,7 +200,9 @@ function App() {
       {notice && <p role="alert">{notice}</p>}
       {!browse ? <div className={'accountScene '+(!user?'guestScene':'')}>
         {!ready ? <p role="status">Loading account…</p>
-        : !user ? <Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
+        : !user ? <div className="quoteAuth"><Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
+          <FoodQuote key={page} page={page} poster/>
+        </div>
         : page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
@@ -213,6 +216,8 @@ function App() {
           : ['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
           : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
         </div>}
+      {user && ['profile','settings','cart','orders'].includes(page.split('/')[0]) &&
+        <FoodQuote page={page.split('/')[0]}/>}
       </div> : <>
       <div className="browsePaper">
       {menu ? <>
@@ -248,8 +253,11 @@ function App() {
       </div>
       <div className={directory?'directoryLayout':'layout'}>
         <section className="results">
-          <h2 id="matches" tabIndex="-1">{menu?'Menu':query?'Results for “'+query+'”':directory?'Restaurants in '+city:profile?'Dishes for you':'Explore dishes'}
-            {items && <small>{items.length}</small>}</h2>
+          <div className="resultsTop">
+            <h2 id="matches" tabIndex="-1">{menu?'Menu':query?'Results for “'+query+'”':directory?'Restaurants in '+city:profile?'Dishes for you':'Explore dishes'}
+              {items && <small>{items.length}</small>}</h2>
+            <FoodQuote page={menu?'menu':directory?'restaurants':'discover'}/>
+          </div>
           {results?.url===url && results.error ? <p role="alert">{results.error} <button className="link" onClick={()=>refresh(retry+1)}>Retry</button></p>
           : !items ? <p role="status">Loading…</p>
           : !items.length ? <div className="empty noResults"><Soup/><h3>No matches in {city}</h3>

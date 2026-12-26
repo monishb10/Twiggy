@@ -1,7 +1,7 @@
 import React, {useState,useEffect,useLayoutEffect,useRef} from 'react'
-import {Activity, ArrowRight, Clock3, Flame, Plus, RotateCcw, Send, ShoppingBag, Sparkles, Utensils} from 'lucide-react'
+import {Activity, Clock3, Flame, Plus, RotateCcw, Send, Sparkles, Utensils} from 'lucide-react'
 import {api, clean, names, Panel} from './ui.jsx'
-import {EmptyBag} from './Artwork.jsx'
+import {FoodQuote} from './FoodQuote.jsx'
 import {foodPhoto} from './photos.js'
 import './genie.css'
 
@@ -83,24 +83,6 @@ function Message({turn,add}) {
   </article>
 }
 
-function LiveCart({cart,review,disabled}) {
-  return <section className="cart">
-    <h2><ShoppingBag/>Your cart</h2>
-    {cart ? <>
-      {!cart.items.length && <div className="genieEmpty">
-        <EmptyBag/><h3>Your cart is empty</h3><p>Add a dish from Genie to get started.</p>
-      </div>}
-      <Bill data={cart}/>
-      <div className="genieBudget">
-        <div><b>₹{cart.budget-cart.total} left</b><span>₹{cart.budget} budget</span></div>
-        <progress aria-label="Budget used" max={cart.budget || 1} value={cart.total}/>
-      </div>
-      {cart.warning && <p role="alert">{cart.warning}</p>}
-      {!!cart.items.length && <button className="primary" disabled={disabled||!!cart.warning} onClick={review}>Review order</button>}
-    </> : <p>Loading cart…</p>}
-    <a className="browseLink" href="/cart">Open cart <ArrowRight/></a>
-  </section>
-}
 export function Genie({cart,updateCart,reload,city}) {
   const [chat,setChat]=useState(null), [draft,setDraft]=useState(''), [error,setError]=useState('')
   const [active,setActive]=useState(null)
@@ -182,7 +164,10 @@ export function Genie({cart,updateCart,reload,city}) {
             {pending.extra?'Confirm extra approval':'Yes, confirm'} · ₹{pending.total}</button>
           <button className="chip" onClick={()=>submit('no')}>No</button>
         </div>}
+        {!!cart?.items.length && !cart.warning && !busy && !pending &&
+          <button className="chip genieReview" onClick={()=>submit('Preview order')}>Review order</button>}
       </div>
+      {cart?.warning && <p role="alert">{cart.warning}</p>}
       {error && <p role="alert">{error}</p>}
       <form onSubmit={e=>{e.preventDefault();submit(draft)}}>
         <input aria-label="Message Genie" value={draft} onChange={e=>setDraft(e.target.value)}
@@ -190,11 +175,7 @@ export function Genie({cart,updateCart,reload,city}) {
         <button className="primary" aria-label="Send message" disabled={busy||!draft.trim()}><Send/></button>
       </form>
     </section>
-    <LiveCart cart={cart} disabled={busy} review={()=>{
-      // On mobile the cart sits below the transcript.
-      log.current.closest('.genieChat').scrollIntoView({block:'nearest'})
-      submit('Preview order')
-    }}/>
+    <FoodQuote page="genie" poster/>
     {activity && <ActivityPanel turns={active?[...turns,active]:turns} close={()=>setActivity(false)}/>}
   </div>
 }
