@@ -1,5 +1,7 @@
 # Twiggy Genie catalogue
 
+[Architecture and checkout safeguards](ARCHITECTURE.md) · [Open Genie](https://twiggy-genie-brown.vercel.app/genie)
+
 ## Evaluate the official ordering intents (M6)
 
 From the repository root, extract the official archive so that `twiggy_genie_v1/intents.json` is alongside the two catalogue JSON files. With Node 24 and npm installed, run:
@@ -32,6 +34,16 @@ The 12-second pause is an example for sequential test traffic. Adjust it for you
 
 Each routine dish search uses Gemini for planning when configured and renders matching catalogue cards directly. An explicit request for an explanation can still use a streamed model reply. Before any commerce tool runs, a quick HTTP 502, 503 or 504 from the planner can trigger one retry. A rate-limit response falls back on read-only searches. The evaluator records the phase and failure category, plus an HTTP status when supplied; raw provider errors and credentials are excluded. Earlier reports only recorded the visible fallback message.
 
+### Preflight results
+
+The [hosted preflight run](genie-preflight.json) matched every chat review
+outcome at 12-second pacing. It passed 36/40 intents (90%) with zero observed
+constraint violations. IDs 15 and 29 failed and IDs 5 and 6 were fixture-limited,
+so the evaluator exited with code 1. All four fallback turns (IDs 21, 28, 33,
+35) passed, up from one fallback previously. Three provider errors and one
+timeout triggered fallback. Gemini reported 29 plans and 18,873 tokens across
+55 turns with 108 MCP calls. Mean chat latency was 2,792.58 ms per intent.
+
 ### Chat review results
 
 The [chat review run](genie-chat-review.json) matched the [previous run](genie-full.json)
@@ -45,6 +57,22 @@ passed. Fallback turns decreased from two to one, while mean chat latency
 per intent increased from 2,348.92 to 2,911.39 ms. The local Genie regression
 suite separately exercised greetings, price and allergen questions, cart
 edits, order tracking and interruptions between preview and approval.
+
+The saved chat review contains 108 MCP calls across 40 intents (2.70 per
+intent). Its 32 recorded Gemini plans used 19,592 input tokens and 972
+output tokens. Applying the [Gemini 3.1 Flash-Lite standard text rates](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite)
+of US$0.25 and US$1.50 per million respectively gives **US$0.006356**
+for the reported usage. This retrospective estimate excludes unreported
+calls and infrastructure. Actual charges depend on billing tier and caching.
+The original report retains its null estimate because the rates were unset.
+
+For a comparable future run, verify the rates above and set these PowerShell
+variables before the hosted evaluation.
+
+```powershell
+$env:EVAL_INPUT_USD_PER_MILLION = '0.25'
+$env:EVAL_OUTPUT_USD_PER_MILLION = '1.50'
+```
 
 ### Meal routing results
 
@@ -162,6 +190,14 @@ filters and cart. Any intervening message ends the current chat approval,
 so ask for a new preview before confirming. For example, test “Preview
 order” → “Hi” → “yes” and check that no order was placed.
 
+Temporary exclusions in Genie also protect the signed-in customer's search,
+cart and checkout until Reset chat. Try adding Rasmalai (`D0151`) with a
+fresh Bengaluru vegetarian account, then say “Find a dessert, no peanuts
+or dairy.” The first version kept only the peanut filter. The regression
+now checks both filters, the blocked checkout and the unchanged cart.
+Remove the conflicting item before continuing. Reset preserves all saved
+profile restrictions. Catalogue labels do not cover every possible ingredient.
+
 Each customer has one conversation with up to 12 recent turns in Neon.
 A version check consumes each displayed turn once. Preview IDs stay on the
 server. A separate yes is needed above ₹2,000. Quantity changes use set,
@@ -236,6 +272,8 @@ forced expiry. Run `node mcp.test.mjs $site` for a deployed smoke test.
 The latter creates two fresh customers and two cancelled simulated orders.
 It does not modify the production clock or force expiry.
 
+## Local build and catalogue API
+
 Use Node 24. Extract the official dataset into `twiggy_genie_v1` next to `web`.
 Run these commands from the repository root in PowerShell.
 
@@ -259,7 +297,7 @@ handler as the deployed API.
 The home page searches the city via `GET /api/discover` for guests and
 `GET /api/search` for signed-in customers. The guest endpoint reads only
 catalogue data. Results alternate among matching restaurants. Use
-`/#restaurants` for the directory or `/#menu/R001` to open a menu directly.
+`/restaurants` for the directory or `/restaurants/R001` to open a menu directly.
 The menu requests `?eta=1` for optional city estimates.
 The handler finds the restaurant
 by ID and selects dishes whose restaurant_id matches. The ID is also the React
@@ -303,7 +341,8 @@ the same session cookie or bearer token as the private profile.
   Results contain both original IDs. Only open restaurants qualify.
 - Saved and additional diets must both match. Veg accepts veg, Jain requires
   veg plus jain_friendly, eggetarian accepts veg and egg, and nonveg permits
-  all three. Both sets of excluded allergens apply. Unknown labels produce an
+  all three. Saved, temporary Genie and request-specific allergen exclusions
+  apply together. Unknown labels passed to the API produce an
   error. Listed allergens cannot rule out cross-contact or missing information.
 - ETA in minutes equals prep_minutes plus rounded-up travel at 20 km/h.
   The destination proxy is the mean latitude and longitude of all restaurants

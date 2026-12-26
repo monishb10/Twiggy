@@ -92,7 +92,21 @@ export function searchDishes(profile, filters) {
   return { results, eta_basis: 'City estimate only. Please provide a delivery location for an address-specific estimate.' }
 }
 
-export function viewCart({ cart, profile }) {
+// The browser, MCP and chat share a cart. Read temporary exclusions from
+// the same row as the cart, without writing them into the saved profile.
+export async function readCustomer(owner) {
+  return one(`SELECT profile,cart,cart_revision,checkout,
+    COALESCE(genie #> '{filters,allergens}', '[]'::jsonb) AS exclusions
+    FROM food_users WHERE id=$1`, [owner])
+}
+
+export function shoppingProfile({profile,exclusions=[]}) {
+  return {...profile, allergens:[...new Set([...profile.allergens,...exclusions])]}
+}
+
+export function viewCart(user) {
+  const {cart} = user
+  const profile = shoppingProfile(user)
   const items = Object.entries(cart).map(([id, quantity]) => {
     const d = menu.get(id)
     return { id, quantity, name: d.name, restaurant: places.get(d.restaurant_id).name, price: d.price }
@@ -103,7 +117,9 @@ export function viewCart({ cart, profile }) {
     try {
       const saved = restrictions(profile)
       const blocked = items.find(i => !eligible(menu.get(i.id), saved))
-      if (blocked) warning = blocked.name + ' is unavailable or conflicts with your preferences. Remove it.'
+      if (blocked && menu.get(blocked.id).allergens.some(a=>user.exclusions?.includes(a)))
+        warning = blocked.name + ' conflicts with an exclusion in Genie. Remove it before checkout.'
+      else if (blocked) warning = blocked.name + ' is unavailable or conflicts with your preferences. Remove it.'
       else if (total > profile.budget) warning = 'Cart exceeds your saved budget. Remove items or update your budget.'
     } catch (error) { warning = error.message }
   }
@@ -132,7 +148,7 @@ export function decideCartChange(user, method, input) {
   const next = viewCart({ ...user, cart })
   // Removing an item remains possible after preferences change.
   if (method !== 'DELETE') {
-    const combined = restrictions(user.profile, input)
+    const combined = restrictions(shoppingProfile(user), input)
     if (!eligible(menu.get(id), combined))
       throw new ShopError('Dish unavailable or conflicts with your preferences.', 409)
     if (input.filters && !searchDishes(user.profile, input.filters).results.some(d=>d.id===id))
@@ -148,11 +164,12 @@ export function decideCartChange(user, method, input) {
 export async function changeCart(owner, method, input) {
   // Retry against the latest state if another tab updates the cart or profile.
   for (let attempt = 0; attempt < 3; attempt++) {
-    const user = await one('SELECT profile, cart FROM food_users WHERE id=$1', [owner])
+    const user = await readCustomer(owner)
     const { cart, next } = decideCartChange(user, method, input)
     const updated = await one(`UPDATE food_users SET cart=$1, cart_revision=cart_revision+1, checkout=NULL
-      WHERE id=$2 AND cart=$3 AND profile=$4 RETURNING id`,
-      [JSON.stringify(cart), owner, JSON.stringify(user.cart), JSON.stringify(user.profile)])
+      WHERE id=$2 AND cart=$3 AND profile=$4
+      AND COALESCE(genie #> '{filters,allergens}', '[]'::jsonb)=$5::jsonb RETURNING id`,
+      [JSON.stringify(cart), owner, JSON.stringify(user.cart), JSON.stringify(user.profile), JSON.stringify(user.exclusions)])
     if (updated) return next
   }
   throw new ShopError('Cart changed in another tab. Refresh and try again.', 409)

@@ -76,6 +76,7 @@ export function Genie({cart,updateCart,reload,city}) {
       <div className="spread"><h1><Sparkles/> Genie</h1>
         <button className="link" disabled={!chat||!!active} onClick={()=>submit('reset')}>Reset chat</button></div>
       <small>{chat?.configured===false?'Basic commands · Gemini is not connected':'Your saved food preferences apply'}</small>
+      {!!chat?.filters?.allergens?.length && <small role="status">Excluded until you reset chat · {chat.filters.allergens.map(a=>a.replaceAll('_',' ')).join(', ')}</small>}
       <div className="genieLog" ref={log} role="log">
         {!chat?.turns?.length && !active && <><h2>Hi! How can I help with your food order today?</h2>
           <p>Find dishes, change your cart or review an order.</p>
@@ -97,7 +98,7 @@ export function Genie({cart,updateCart,reload,city}) {
     <section className="cart"><h2><ShoppingBag/>Your cart</h2>
       {cart ? <><Bill data={cart}/><p>₹{cart.budget-cart.total} remaining</p>
         {cart.warning && <p role="alert">{cart.warning}</p>}
-        {!!cart.items.length && <button className="primary" disabled={!chat||!!active} onClick={()=>submit('Preview order')}>Review order</button>}</> : 'Loading cart…'}
+        {!!cart.items.length && <button className="primary" disabled={!chat||!!active||!!cart.warning} onClick={()=>submit('Preview order')}>Review order</button>}</> : 'Loading cart…'}
       <a className="browseLink" href="/cart">Open cart</a>
     </section>
   </div>

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { one } from './db.js'
-import { ShopError, viewCart } from './shop.js'
+import { ShopError, viewCart, readCustomer } from './shop.js'
 
 const stages = ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED']
 const minute = 60_000
@@ -20,12 +20,13 @@ function present(row) {
 }
 
 export async function previewOrder(owner) {
-  const user = await one('SELECT cart, profile, cart_revision FROM food_users WHERE id=$1', [owner])
+  const user = await readCustomer(owner)
   const { items, total } = checkedCart(user)
   const preview = { confirmation_id: randomUUID(), expires_at: new Date(Date.now()+5*minute).toISOString(),
     revision: String(user.cart_revision), total, items, requires_extra_confirmation: total > 2000 }
-  const saved = await one('UPDATE food_users SET checkout=$1 WHERE id=$2 AND cart_revision=$3 AND profile=$4 RETURNING id',
-    [JSON.stringify(preview), owner, user.cart_revision, JSON.stringify(user.profile)])
+  const saved = await one(`UPDATE food_users SET checkout=$1 WHERE id=$2 AND cart_revision=$3 AND profile=$4
+    AND COALESCE(genie #> '{filters,allergens}', '[]'::jsonb)=$5::jsonb RETURNING id`,
+    [JSON.stringify(preview), owner, user.cart_revision, JSON.stringify(user.profile), JSON.stringify(user.exclusions)])
   if (!saved) throw new ShopError('Your cart or profile changed. Review it again.', 409)
   return preview
 }
@@ -43,7 +44,7 @@ export async function placeOrder(owner, body) {
     throw new ShopError('Review the cart and confirm your order.', 409)
   const existing = await one('SELECT * FROM food_orders WHERE user_id=$1 AND id=$2', [owner,id])
   if (existing) return present(existing)
-  const user = await one('SELECT cart, profile, cart_revision, checkout FROM food_users WHERE id=$1', [owner])
+  const user = await readCustomer(owner)
   const preview = user.checkout
   if (preview?.confirmation_id !== id || Date.parse(preview.expires_at) <= Date.now())
     throw new ShopError('This preview is out of date. Review your cart again.', 409)
@@ -56,10 +57,11 @@ export async function placeOrder(owner, body) {
   const placed = await one(`WITH claimed AS (
     UPDATE food_users SET checkout=NULL, cart='{}'::jsonb, cart_revision=cart_revision+1
     WHERE id=$1 AND checkout->>'confirmation_id'=$2 AND cart_revision=$3 AND profile=$4
+    AND COALESCE(genie #> '{filters,allergens}', '[]'::jsonb)=$7::jsonb
     AND (checkout->>'expires_at')::timestamptz > now() RETURNING id)
     INSERT INTO food_orders(id,user_id,items,total)
     SELECT $2::text::uuid,id,$5::jsonb,$6 FROM claimed RETURNING *`,
-    [owner,id,user.cart_revision,JSON.stringify(user.profile),JSON.stringify(items),total])
+    [owner,id,user.cart_revision,JSON.stringify(user.profile),JSON.stringify(items),total,JSON.stringify(user.exclusions)])
   if (placed) return present(placed)
   const retry = await one('SELECT * FROM food_orders WHERE user_id=$1 AND id=$2', [owner,id])
   if (retry) return present(retry)

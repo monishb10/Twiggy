@@ -82,7 +82,7 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   if (from && !namedRestaurant(s))
     return write('I could not find that restaurant. Which restaurant would you like?')
   const direct = command(s)
-  const inScope = orderingContext(s)
+  const inScope = orderingContext(s) || statedAllergens(s).length>0
   // A verb and a number alone don't identify a cart change.
   const edit = ['add','set','swap','remove'].includes(direct)
   const implicit = edit && implicitCartTarget(s)

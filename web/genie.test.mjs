@@ -167,5 +167,41 @@ for (const c of [a,b]) {
   await c.api('orders',{action:'cancel',id:orders[0].id})
 }
 console.log('PASS stale, intervening turn, explicit approval, replay protection and extra approval')
+// An allergy added in a later chat turn applies to the existing shared cart.
+const c=await customer(500)
+const unsafe={dish_id:'D0151'} // Rasmalai lists dairy and tree nut.
+await c.api('cart',unsafe)
+const previous=await c.api('orders',{action:'preview'})
+const response=await c.say('Find a dessert, no peanuts or dairy')
+assert.ok(!response.shown?.length)
+assert.match(response.reply,/no matching|no eligible/i)
+assert.deepEqual((await c.api('genie')).filters.allergens.sort(),['dairy','peanut'])
+assert.deepEqual((await c.api('profile')).profile.allergens,[])
+assert.match((await c.api('cart')).warning,/Genie/)
+assert.equal((await c.api('cart')).total,148)
+assert.deepEqual((await c.api('search?cuisine=Desserts')).results,[])
+assert.ok(!(await c.say('Preview order')).pending)
+async function reject(path,body){
+  const result=await fetch(base+'/api/'+path,{method:'POST',headers:c.headers,body:JSON.stringify(body)})
+  assert.equal(result.status,409,path+' '+result.status)
+}
+await reject('orders',{action:'place',confirmation_id:previous.confirmation_id,confirmed:true})
+await reject('orders',{action:'preview'})
+await reject('cart',unsafe)
+assert.deepEqual(await c.api('orders'),[])
+await c.api('cart',unsafe,'DELETE')
+const denied=await c.say('Add D0151')
+assert.equal(denied.cart.total,0)
+assert.ok(denied.trace.some(t=>t.name==='add_to_cart' && !t.ok))
+await c.say('reset')
+await c.api('profile',{allergens:['soy']},'PATCH')
+const allowed=await c.say('Find a dessert without peanuts or tree nuts')
+assert.ok(allowed.shown?.length && allowed.shown.every(d=>d.cuisine==='Desserts' &&
+  !d.allergens.some(a=>['peanut','tree_nut','soy'].includes(a))))
+await c.say('reset')
+assert.deepEqual((await c.api('profile')).profile.allergens,['soy'])
+assert.equal((await c.api('cart',unsafe)).total,148)
+await c.api('cart',unsafe,'DELETE')
+console.log('PASS combined exclusions, direct add, shared cart warning, preview, stale approval, reset and saved profile')
 console.log({turns:metrics.length,tools:metrics.reduce((s,t)=>s+t.calls,0),
   latencyMs:metrics.reduce((s,t)=>s+t.ms,0),providerUsage:metrics.flatMap(t=>Object.values(t.usage))})

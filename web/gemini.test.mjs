@@ -214,3 +214,26 @@ try {
   assert.deepEqual(output,[decline])
 } finally {globalThis.fetch=original}
 console.log('PASS greetings, out-of-scope questions, misleading edit verbs, SDK unrelated action and provider outage')
+
+const {statedAllergens,withoutExclusions}=await import('./server/allergens.js')
+for (const [s,expected] of [
+  ['no peanuts or dairy',['peanut','dairy']],
+  ['avoid tree nuts, gluten and soy',['tree_nut','gluten','soy']],
+  ['dairy and egg-free',['dairy','egg']],
+  ['allergic to groundnuts & milk',['peanut','dairy']],
+  ['no nuts',['peanut','tree_nut']],
+  ['no peanuts or sesame',['peanut','sesame']],
+  ['allergic to kiwi',['kiwi']],
+  ['Does the second one contain peanuts?',[]]
+]) assert.deepEqual(statedAllergens(s),expected,s)
+assert.equal(withoutExclusions('Find dosa without peanuts and egg').trim(),'Find dosa')
+const excludedState={}
+await respond({message:'Dessert without peanuts or dairy',city:profile.city,state:excludedState,
+  model:{choose:async()=>({action:'search',allergens:['peanuts']})},cart:cartWithFood,write:()=>{},
+  call:async(name,args)=>{
+    assert.equal(name,'search_restaurants')
+    assert.deepEqual(args.allergens.sort(),['dairy','peanut'])
+    return searchDishes(profile,args)
+  }})
+assert.deepEqual(excludedState.shown,[])
+console.log('PASS multi-allergen parsing and incomplete planner exclusion list')

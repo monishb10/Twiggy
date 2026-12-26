@@ -1,7 +1,6 @@
 import { authenticate } from '../server/auth.js'
 import { readBody } from '../server/identity.js'
-import { one } from '../server/db.js'
-import { ShopError, searchDishes, viewCart, changeCart } from '../server/shop.js'
+import { readCustomer, shoppingProfile, ShopError, searchDishes, viewCart, changeCart } from '../server/shop.js'
 
 export default async function shop(req, res) {
   function send(status, data) {
@@ -14,11 +13,11 @@ export default async function shop(req, res) {
     const owner = session.user_id
     const url = new URL(req.url, 'http://localhost')
     if (req.method === 'GET') {
-      const user = await one('SELECT profile, cart FROM food_users WHERE id=$1', [owner])
+      const user = await readCustomer(owner)
       if (url.pathname === '/api/cart') return send(200, viewCart(user))
       const filters = Object.fromEntries(url.searchParams)
       filters.allergens = url.searchParams.getAll('allergens').flatMap(s => s.split(',')).filter(Boolean)
-      return send(200, searchDishes(user.profile, filters))
+      return send(200, searchDishes(shoppingProfile(user), filters))
     }
     if (url.pathname !== '/api/cart' || !['POST','PUT','DELETE'].includes(req.method))
       return send(405, { error: 'Method not allowed' })

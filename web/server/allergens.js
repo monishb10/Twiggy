@@ -12,14 +12,35 @@ export function allergenLabel(value) {
   return aliases.get(label) ?? label
 }
 
-// Recognise common explicit exclusions even when a planner omits its allergen
-// array. The shopping service validates the union with the saved profile.
-const labels = ['peanut','tree_nut','dairy','egg','soy','shellfish','gluten',...aliases.keys()]
+// Parse a whole list so "no peanuts or dairy" cannot degrade to just
+// "no peanuts" if the provider omits a field or basic mode is active.
+const labels = ['peanut','tree_nut','dairy','egg','soy','shellfish','gluten',...aliases.keys(),
+  // These have no separate catalogue field. Keep them so validation blocks
+  // the request, rather than silently treating them as safe.
+  'sesame','mustard','celery','fish','almonds','cashews','walnuts','lupin','sulfites','sulphites','nuts','nut','wheat']
 const names = labels.sort((a,b)=>b.length-a.length).map(label=>label.replaceAll('_','[ _-]')).join('|')
-const exclusion = new RegExp('\\b(?:no|without|avoid|allergic to|free of)\\s+('+names+')\\b|\\b('+names+')[ _-]free\\b','gi')
+const term = '(?:'+names+')\\b'
+const separator = '(?:\\s*[,/&]\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)'
+const list = term+'(?:'+separator+term+')*'
+const exclusion = new RegExp(
+  '\\b(?:no|without|avoid|allergic to|free of|allergy to)\\s+('+list+')'+
+  '|\\b('+list+')[ _-]free\\b'+
+  '|\\b(?:allergic to|allergy to)\\s+([a-z][a-z-]*)\\b','gi')
+const word = new RegExp('\\b'+term,'gi')
 
 export function statedAllergens(message) {
-  return Array.from(message.matchAll(exclusion),m=>allergenLabel(m[1] || m[2]))
+  const avoid = new Set()
+  for (const m of message.matchAll(exclusion)) {
+    if (m[3]) avoid.add(allergenLabel(m[3]))
+    else for (const name of (m[1] || m[2]).match(word)) {
+      const label = allergenLabel(name)
+      if (label==='nuts' || label==='nut') {
+        avoid.add('peanut')
+        avoid.add('tree_nut')
+      } else avoid.add(label)
+    }
+  }
+  return [...avoid]
 }
 
 export function withoutExclusions(message) {

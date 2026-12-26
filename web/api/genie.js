@@ -6,6 +6,8 @@ import { one } from '../server/db.js'
 import { readBody } from '../server/identity.js'
 import { gemini } from '../server/gemini.js'
 import { respond } from '../server/genie.js'
+import { conversation } from '../server/conversation.js'
+import { statedAllergens } from '../server/allergens.js'
 
 const production = 'https://twiggy-genie-brown.vercel.app/mcp'
 class ToolError extends Error {}
@@ -34,8 +36,20 @@ export default async function genie(req,res,options={}) {
     if (body.version!==(state.version||'') || state.busyUntil>Date.now())
       return json(409,{error:'Chat changed or is busy. Reload before continuing.'})
     const version=randomUUID()
-    const locked=await one('UPDATE food_users SET genie=$1 WHERE id=$2 AND genie=$3 RETURNING id',
-      [JSON.stringify({...state,version,busyUntil:Date.now()+90000,pending:null}),owner,JSON.stringify(state)])
+    // Apply explicit exclusions before the first MCP read. A provider outage
+    // or incomplete plan cannot discard them. Reset leaves the profile intact.
+    const original=JSON.stringify(state)
+    const exclusions=statedAllergens(conversation(message).request || '')
+    if (/^reset( chat)?$/i.test(message)) delete state.filters
+    else if (exclusions.length) {
+      state.filters ??= {city:profile.city || body.city || 'Bengaluru'}
+      state.filters.allergens=[...new Set([...(state.filters.allergens || []),...exclusions])]
+    }
+    const locked=await one(`UPDATE food_users SET genie=$1,
+      checkout=CASE WHEN (genie #> '{filters,allergens}') IS DISTINCT FROM
+        ($1::jsonb #> '{filters,allergens}') THEN NULL ELSE checkout END
+      WHERE id=$2 AND genie=$3 RETURNING id`,
+      [JSON.stringify({...state,version,busyUntil:Date.now()+90000,pending:null}),owner,original])
     if (!locked) return json(409,{error:'Chat changed. Reload before continuing.'})
     delete state.busyUntil
     state.version=version
