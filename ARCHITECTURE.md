@@ -2,6 +2,16 @@
 
 The React app and external MCP clients use the same catalogue, eligibility checks, carts and simulated orders. The browser sends chat messages to the server, which calls MCP on behalf of the signed-in customer.
 
+## How location follows the customer
+
+The header selects a browsing city. A supported city named in a food request takes precedence and the response updates the header. Asking “Do you deliver in Delhi?” leaves the selection alone. If the header is absent, Genie uses the conversation city, then the saved profile city, then Bengaluru. Changing cities invalidates old recommendations and pending chat approval on the next turn. Dietary exclusions carry forward.
+
+`server/shop.js` derives the cart city from the official dish and restaurant IDs. The shared cart validator rejects mixed cities and additions outside a supplied city. Removing items remains possible, including from older mixed carts. Switching cities keeps the cart and shows how to resume checkout. The website compares line IDs, prices, quantities and warnings when refreshing a review because MCP and REST can serialize identical lines in different field orders. Server-side preview validation still decides whether placement is allowed.
+
+Browsing does not edit the saved address. The profile form starts with a blank address for a new city. Checkout asks for delivery details if the saved destination does not match the cart. This check compares city fields only. It cannot establish whether a typed street belongs to that city.
+
+Run `node location.test.mjs` from `web` for an isolated chat, MCP and checkout regression covering city precedence, cart retention, address mismatch and stale approval.
+
 ```mermaid
 flowchart TD
   Web["React website"] -->|Chat| Agent["Genie on Vercel"]

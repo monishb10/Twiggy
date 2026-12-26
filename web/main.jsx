@@ -178,7 +178,7 @@ function App() {
     const current = ++version.current
     setBusy(true);setError(null)
     try {
-      const saved = await api('cart',method,{dish_id:d.id,quantity,...extra})
+      const saved = await api('cart',method,{dish_id:d.id,quantity,city,...extra})
       if (current!==version.current) return
       setCart(saved)
     } catch (err) {
@@ -187,7 +187,9 @@ function App() {
       else {setError({id:d.id,message:err.message});reload()}
     } finally {setBusy(false)}
   }
-  const shop = {cart,change,busy:busy || !ready || (!!user&&!cart),loadError,error,reload}
+  const mismatch=cart?.city && cart.city!==city
+  const visibleCart=mismatch ? {...cart,warning:'Your cart is saved in '+cart.city+'. Switch back to '+cart.city+' to review it, or remove its items to start a new cart.'} : cart
+  const shop = {cart:visibleCart,change,busy:busy || !ready || (!!user&&!cart),loadError,error,reload}
   function deliverySaved(next) {
     setUser(next)
     setCity(next.profile.city)
@@ -226,7 +228,7 @@ function App() {
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
       {!browse ? <div className={orderPage ? 'ordersScene' : 'accountScene'}>
-        {page==='genie' ? <Genie deliverySaved={deliverySaved} key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
+        {page==='genie' ? <Genie deliverySaved={deliverySaved} key={user.id} city={city} syncCity={next=>setCity(current=>current===city?next:current)} cart={visibleCart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
         : orderPage ? <Orders deliverySaved={deliverySaved} key={user.id} page={page} cartProps={cartProps} count={count}
             placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">

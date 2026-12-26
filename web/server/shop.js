@@ -137,7 +137,9 @@ export function viewCart(user) {
       else if (total > profile.budget) warning = 'Cart exceeds your saved budget. Remove items or update your budget.'
     } catch (error) { warning = error.message }
   }
-  return { items, total, budget: profile.budget, warning }
+  const cities=new Set(items.map(i=>places.get(menu.get(i.id).restaurant_id).city))
+  if (cities.size>1) warning='Your cart contains multiple cities. Remove dishes from other cities before checkout.'
+  return { items, total, budget: profile.budget, warning, city:cities.size===1?[...cities][0]:undefined }
 }
 
 // One decision point for HTTP and future tools. Never accept a price or owner from the body.
@@ -162,6 +164,11 @@ export function decideCartChange(user, method, input) {
   const next = viewCart({ ...user, cart })
   // Removing an item remains possible after preferences change.
   if (method !== 'DELETE') {
+    const city=places.get(menu.get(id).restaurant_id).city
+    if (input.city && lower(String(input.city))!==lower(city))
+      throw new ShopError('This dish is in '+city+'. Search again in your selected city.',409)
+    if (Object.keys(user.cart).some(key=>places.get(menu.get(key).restaurant_id).city!==city))
+      throw new ShopError('Your cart already contains dishes from another city. Switch back or remove them first. Your cart is unchanged.',409)
     const combined = restrictions(shoppingProfile(user), input)
     if (!eligible(menu.get(id), combined))
       throw new ShopError('Dish unavailable or conflicts with your preferences.', 409)

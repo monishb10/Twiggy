@@ -8,6 +8,7 @@ import { gemini } from '../server/gemini.js'
 import { respond } from '../server/genie.js'
 import { conversation } from '../server/conversation.js'
 import { statedAllergens } from '../server/allergens.js'
+import { restaurants } from '../server/catalogue.js'
 
 const production = 'https://twiggy-genie-brown.vercel.app/mcp'
 class ToolError extends Error {}
@@ -39,10 +40,23 @@ export default async function genie(req,res,options={}) {
     // Apply explicit exclusions before the first MCP read. A provider outage
     // or incomplete plan cannot discard them. Reset leaves the profile intact.
     const original=JSON.stringify(state)
-    const exclusions=statedAllergens(conversation(message).request || '')
+    const header=restaurants.find(r=>r.city===body.city)?.city
+    const {request}=conversation(message)
+    // A delivery coverage question is informational, not a location change.
+    const named=request && !/^(?:do you|can you) (?:deliver|ship)\b/i.test(request)
+      ? request.match(/\b(Bengaluru|Mumbai|Delhi|Hyderabad|Pune|Chennai)\b/i)?.[0] : null
+    const city=restaurants.find(r=>r.city.toLowerCase()===named?.toLowerCase())?.city
+      || header || state.filters?.city || profile.city || 'Bengaluru'
+    if (state.filters?.city && state.filters.city.toLowerCase()!==city.toLowerCase()) {
+      delete state.shown
+      delete state.places
+      delete state.browse
+      delete state.pending
+    }
+    state.filters={...state.filters,city}
+    const exclusions=statedAllergens(request || '')
     if (/^reset( chat)?$/i.test(message)) delete state.filters
     else if (exclusions.length) {
-      state.filters ??= {city:profile.city || body.city || 'Bengaluru'}
       state.filters.allergens=[...new Set([...(state.filters.allergens || []),...exclusions])]
     }
     const locked=await one(`UPDATE food_users SET genie=$1,
@@ -92,7 +106,7 @@ export default async function genie(req,res,options={}) {
         await client.connect(transport)
         return call('view_cart')
       }
-      await respond({state,message,city:profile.city||body.city||'Bengaluru',loadCart,call,model,write,send})
+      await respond({state,message,city,loadCart,call,model,write,send})
       if (turn.trace.some(t=>t.name==='place_order')) await call('view_cart')
     } catch (err) {
       delete state.pending

@@ -2,6 +2,26 @@
 
 [Architecture and checkout safeguards](ARCHITECTURE.md) · [Open Genie](https://twiggy-genie-brown.vercel.app/genie)
 
+## Round 2 submission checks
+
+The [submission run](submission-gemini.json) used Gemini 3.1 Flash-Lite with 12-second pacing and isolated local commerce data. It matched every intent outcome in the [previous run](genie-smarter-chat.json).
+
+| Measure | Previous | Submission |
+|---|---:|---:|
+| Task success | 36/40 (90%) | 36/40 (90%) |
+| Intents with observed constraint violations | 0 | 0 |
+| Passing intents with first-turn Gemini usage | 20 | 23 |
+| Fallback turns | 4 | 1 |
+| Tools per intent | 2.70 | 2.70 |
+| Mean chat time per intent, excluding pacing | 3.928 s | 1.693 s |
+| Reported tokens | 17,074 | 19,495 |
+
+Across 55 turns, 26 reported Gemini plan usage, 28 were direct or unreported and one timed out and fell back (ID 36, passed). There were 108 tool calls and mean turn latency was 1.231 s. Reported usage cost an estimated $0.006094 at $0.25 per million input tokens and $1.50 per million output and thinking tokens ([pricing](https://aistudio.google.com/docs/pricing#gemini-3.1-flash-lite)). This excludes any unreported usage and is not a billing record.
+
+The evaluator exited 1. IDs 15 and 29 had no affordable chicken biryani for two. ID 5's budget prevented the high-value confirmation scenario and ID 6's named restaurant was missing. Both fixture limitations count against success. Observed violations cover the evaluator's checks only.
+
+All 12 local suites passed, including 139/139 custom language cases (142 turns, 365 cards, model disabled). The hosted run started before the final delivery-coverage question fix and review refresh fix. No official turn asked a delivery-coverage question. The final suites and desktop and mobile Chrome checks covered these fixes using isolated sessions. Google identity tests used signed fixtures. Real Google consent and physical delivery were not tested.
+
 ## Evaluate the official ordering intents (M6)
 
 From the repository root, extract the official archive so that `twiggy_genie_v1/intents.json` is alongside the two catalogue JSON files. With Node 24 and npm installed, run:

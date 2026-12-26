@@ -34,7 +34,7 @@ function constraints(previous, p, s) {
   for (const k of ['city','diet','max_price','max_eta','min_spice','max_spice'])
     if (p[k] !== undefined && f[k] === undefined) f[k]=p[k]
   const city = s.match(/\b(Bengaluru|Mumbai|Delhi|Hyderabad|Pune|Chennai)\b/i)
-  if (city) f.city=city[1]
+  if (city) f.city=city[1][0].toUpperCase()+city[1].slice(1).toLowerCase()
   const price = numberLimit(s,/(?:under|below|less than|up to|within|max(?:imum)?)\s*₹?\s*(\d+)(?:\s*(?:rs|rupees))?\b(?![ -]*min)/i)
   const rupees = numberLimit(s,/(?:budget(?: of)?|for|up to)\s*₹?\s*(\d+)\s*(?:rs|rupees)\b/i)
   if (rupees) f.max_price=rupees
@@ -185,6 +185,7 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   if (action === 'dish_details') return showDishDetails(s,shown,write,p.dish_id)
   if (action === 'clarify') return write('Would you like to find a dish, see a restaurant menu, or change your cart?')
   if (action==='preview') {
+    if (cart.city && cart.city!==city) return write('Your cart is in '+cart.city+'. Switch back to '+cart.city+' to review it. Your items are saved.')
     state.pending=await call('preview_order')
     return write('Review these items and reply yes to confirm, or no to stop.')
   }

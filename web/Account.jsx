@@ -16,6 +16,7 @@ export function Auth({onLogin}) {
 }
 
 export function Account({ profile, onSave, logout, email }) {
+  const [destination,setDestination]=useState(profile.city)
   const [avoid, setAvoid] = useState(profile.allergens)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -39,9 +40,9 @@ export function Account({ profile, onSave, logout, email }) {
       <form data-section="delivery" onSubmit={submit} onChange={()=>setSaved('')}>
         <fieldset disabled={busy} className="stack">
           <h2><MapPin/>Delivery details</h2>
-          <Select label="City" aria-label="City" name="city" required defaultValue={profile.city} placeholder="Choose a city"
+          <Select label="City" aria-label="City" name="city" required value={destination} onChange={e=>setDestination(e.target.value)} placeholder="Choose a city"
             options={options([...new Set([...cities,profile.city].filter(Boolean))])}/>
-          <label>Delivery address<textarea rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={profile.address} placeholder="House number, street and area"/></label>
+          <label>Delivery address<textarea key={destination} rows="2" name="address" maxLength="500" autoComplete="street-address" defaultValue={destination===profile.city?profile.address:''} placeholder="House number, street and area"/></label>
           <button className="primary">Save delivery details</button>
           {saved==='delivery' && <p role="status" className="success"><CheckCircle2/>Delivery details saved</p>}
         </fieldset>

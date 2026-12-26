@@ -117,6 +117,8 @@ export default async function identity(req, res, options={}) {
         if (!Object.keys(body).length || Object.keys(body).some(key=>!allowed.includes(key))) return invalid()
         for (let attempt=0; attempt<3; attempt++) {
           const old = await one('SELECT profile FROM food_users WHERE id=$1',[id])
+          if (body.city && body.city!==old.profile.city && old.profile.address && !Object.hasOwn(body,'address'))
+            return send(400,{error:'Provide a delivery address for the new city or explicitly leave it blank.'})
           const next = profile({...old.profile,...body}, !Object.hasOwn(body,'city'))
           if (!next) return invalid()
           const updated = await one(`UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 AND profile=$3 RETURNING ${publicFields}`,

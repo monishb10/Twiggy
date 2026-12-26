@@ -16,7 +16,8 @@ function Checkout({cart,placed,busy:editing,deliverySaved}) {
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
   // A profile save also refreshes the cart. Keep its fresh preview if the lines are identical.
-  const contents=JSON.stringify(cart?.items)
+  // MCP and REST serialize the same fields in different orders.
+  const contents=JSON.stringify([cart?.items.map(i=>[i.id,i.quantity,i.price]),cart?.warning])
   useEffect(()=>{setPreview(null);setExtra(false);setError('')},[contents])
   async function review() {
     setPreview(null);setExtra(false);setBusy(true);setError('')

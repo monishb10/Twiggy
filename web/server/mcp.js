@@ -23,7 +23,7 @@ const lines = {
   items: z.array(z.object({ id: text, name: text, restaurant: text, quantity: int, price: int })),
   total: int
 }
-const cart = { ...lines, budget: int, remaining_budget: int, warning: text.optional() }
+const cart = { ...lines, budget: int, remaining_budget: int, warning: text.optional(), city:text.optional() }
 const order = {
   ...lines, id: text, placed_at: text, can_cancel: z.boolean(),
   status: z.enum(['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED','CANCELLED'])

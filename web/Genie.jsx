@@ -128,7 +128,7 @@ function Message({turn,add}) {
   </article>
 }
 
-export function Genie({cart,updateCart,reload,city,deliverySaved}) {
+export function Genie({cart,updateCart,reload,city,syncCity,deliverySaved}) {
   const [deliveryCity,setDeliveryCity]=useState('')
   const [chat,setChat]=useState(null), [draft,setDraft]=useState(''), [error,setError]=useState('')
   const [active,setActive]=useState(null)
@@ -171,6 +171,7 @@ export function Genie({cart,updateCart,reload,city,deliverySaved}) {
           if (e.tool) setActive(a=>({...a,trace:[...a.trace,e.tool],running:''}))
           if (e.running) setActive(a=>({...a,running:e.running}))
           if (e.done) {
+            if (e.filters?.city) syncCity(e.filters.city)
             if (e.turn.deliveryCity) setDeliveryCity(e.turn.deliveryCity)
             finished=true
             const turns=/^reset( chat)?$/i.test(message.trim()) ? [] : (chat.turns||[]).slice(-11)
@@ -182,7 +183,8 @@ export function Genie({cart,updateCart,reload,city,deliverySaved}) {
     } catch(err) {setError(err.message);reload()}
     finally {setActive(null)}
   }
-  const pending=chat?.turns?.at(-1)?.pending
+  const changedCity=chat?.filters?.city && chat.filters.city!==city
+  const pending=!changedCity && !cart?.warning && chat?.turns?.at(-1)?.pending
   const turns=chat?.turns || []
   const busy=!chat || streaming
   return <div className="genieGrid">
@@ -205,7 +207,8 @@ export function Genie({cart,updateCart,reload,city,deliverySaved}) {
       <div className="genieLog" ref={log} role="log" aria-label="Conversation" tabIndex="0">
         {!chat && !error && <p>Loading chat…</p>}
         {chat && !turns.length && !active && <Welcome submit={submit}/>}
-        {turns.map((t,i)=><Message key={i} turn={t} add={!busy && !pending && i===turns.length-1 ? submit : null}/>)}
+        {turns.map((t,i)=><Message key={i} turn={t} add={!busy && !pending && !changedCity && i===turns.length-1 ? submit : null}/>)}
+        {changedCity && !active && <small>Searching in {city} now. Ask for fresh results here.</small>}
         {active && <Message turn={active}/>}
         {pending&&!active && <div className="genieApproval wrap">
           <button className="primary" onClick={()=>submit('yes')}>
