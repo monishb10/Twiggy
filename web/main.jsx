@@ -63,7 +63,7 @@ function App() {
   const orderPage = page==='cart' || page==='orders' || page.startsWith('orders/')
   useEffect(()=>{
     if (!ready) return
-    const destination=!user && page!=='login' ? '/login' : user && authPage ? '/' : null
+    const destination=!user && page!=='login' ? '/login' : user && authPage ? '/genie' : null
     if (destination) {
       history.replaceState(null,'',destination)
       window.dispatchEvent(new PopStateEvent('popstate'))
