@@ -24,8 +24,11 @@ export function FoodQuote({page,poster=false}) {
   const key = poster ? pages[index] : page
   const [first,second,cut,last] = quotes[key]
   const move = step => setIndex(current => (current + step + pages.length) % pages.length)
+  const icon = <Soup aria-hidden="true" className="quoteSketch"/>
   return <section className={'foodQuote '+(poster?'quotePoster':'quoteStrip')} aria-label="Food quote">
-    <Soup aria-hidden="true" className="quoteSketch"/>
+    {poster && page==='genie'
+      ? <h2 className="quoteHeading">{icon}Pick your Quote of the Day</h2>
+      : icon}
     <div className="quoteCopy" aria-live={poster?'polite':'off'} aria-atomic="true">
       <p className={'quoteType quote-'+key}>
         <span>{first}</span>{' '}<span>{second}</span>{' '}
