@@ -52,6 +52,12 @@ A preview stores the customer's exact items, total, cart revision, random confir
 
 Placement rechecks the cart and active exclusions. One conditional database statement consumes the preview, clears the cart and writes the receipt. The preview ID becomes the order ID, so a retry by the same owner can return the existing receipt. A changed cart or profile requires a new preview.
 
+## Delivery details and privacy
+
+Google-linked customers must have a valid mobile number and an address in the cart's city. Both checkout paths call the same validation in `server/orders.js`. On missing details the REST error or MCP error metadata identifies the required city. The website uses the private profile API for the form. The form values are excluded from the model input and the MCP output schemas. The evaluation contract remains contact-free for bearer-only test users.
+
+A single profile update saves the destination and phone and invalidates outstanding checkout approvals. The database compares the current profile, mobile number, exclusions and cart revision when saving a preview and again during placement. A nullable JSON column on `food_orders` records the address, city, last four mobile digits and maximum item ETA. The receipt computes expected arrival from its stored placement timestamp, so refreshing or editing a profile cannot shift the estimate. Orders predating the migration have no snapshot.
+
 ## Simulation and measurement
 
 Status advances once per minute from placed to accepted, preparing, out for delivery and delivered. Cancellation is available before preparation starts. The order page polls every 15 seconds. ETA combines dish preparation time and straight-line travel at 20 km/h to the city’s average restaurant coordinates. This is a city estimate. The app does not geocode addresses or dispatch real deliveries.

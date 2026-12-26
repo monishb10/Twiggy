@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { one } from './db.js'
+import { restaurants } from './catalogue.js'
 import { googleLogin } from './google.js'
 import { authenticate, issueToken, setCookie } from './auth.js'
 
@@ -90,11 +91,26 @@ export default async function identity(req, res, options={}) {
       if (method === 'GET')
         return send(200, await one(`SELECT ${publicFields} FROM food_users WHERE id=$1`, [id]))
       if (method === 'PATCH') {
+        if (Object.hasOwn(body,'delivery')) {
+          const d=body.delivery
+          if (!d || Object.keys(body).length!==1 ||
+              Object.keys(d).some(k=>!['city','address','mobile'].includes(k)) ||
+              !restaurants.some(r=>r.city===d.city) ||
+              typeof d.address!=='string' || !d.address.trim() || d.address.length>500)
+            return send(400,{error:'Enter a delivery address and a supported city.'})
+          const fields=contactFields({name:'',mobile:d.mobile})
+          if (!fields?.[1]) return send(400,{error:'Enter a valid 10-digit Indian mobile number.'})
+          // One write, including invalidation. Preserve other profile fields even
+          // if a preference was saved from a different tab.
+          const location=JSON.stringify({city:d.city,address:d.address.trim()})
+          return send(200,await one(`UPDATE food_users SET profile=profile || $1::jsonb,
+            mobile=$2,checkout=NULL WHERE id=$3 RETURNING ${publicFields}`,[location,fields[1],id]))
+        }
         if (Object.hasOwn(body,'contact')) {
           const fields = contactFields(body.contact)
           if (!fields || Object.keys(body).length!==1)
             return send(400,{error:'Use a name up to 80 characters and a valid Indian mobile number, or leave either blank.'})
-          return send(200, await one(`UPDATE food_users SET display_name=$1, mobile=$2
+          return send(200, await one(`UPDATE food_users SET display_name=$1, mobile=$2, checkout=NULL
             WHERE id=$3 RETURNING ${publicFields}`, [...fields,id]))
         }
         const allowed = ['city','address','diet','allergens','budget']

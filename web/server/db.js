@@ -36,6 +36,7 @@ async function connect() {
     items jsonb NOT NULL, total integer NOT NULL, placed_at timestamptz NOT NULL DEFAULT now(),
     cancelled_at timestamptz
   )`)
+  await db.query("ALTER TABLE food_orders ADD COLUMN IF NOT EXISTS delivery jsonb")
   await db.query('CREATE INDEX IF NOT EXISTS food_orders_owner_date ON food_orders(user_id, placed_at DESC)')
   return db
 }

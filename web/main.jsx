@@ -63,20 +63,12 @@ function App() {
   const orderPage = page==='cart' || page==='orders' || page.startsWith('orders/')
   useEffect(()=>{
     if (!ready) return
-    let destination
-    if (!user && page!=='login') {
-      const back = menu ? page.replace('menu/','restaurants/') : page
-      destination = '/login' + (back && !authPage ? '?return='+encodeURIComponent('/'+back) : '')
-    }
-    if (user && authPage) {
-      const back=new URLSearchParams(location.search).get('return') || ''
-      destination=/^\/(genie|settings|profile|cart|restaurants(?:\/R\d+)?|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
-    }
+    const destination=!user && page!=='login' ? '/login' : user && authPage ? '/' : null
     if (destination) {
       history.replaceState(null,'',destination)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
-  },[ready,user,page,menu,authPage])
+  },[ready,user,page,authPage])
   useEffect(()=>{
     if (user && page==='settings') document.getElementById('food-settings')?.scrollIntoView({block:'start'})
   },[page,user?.id])
@@ -175,6 +167,10 @@ function App() {
     } finally {setBusy(false)}
   }
   const shop = {cart,change,busy:busy || !ready || (!!user&&!cart),loadError,error,reload}
+  function deliverySaved(next) {
+    setUser(next)
+    setCity(next.profile.city)
+  }
   const cartProps = {shop,user,account}
   const showCart = ()=>go('cart')
 
@@ -208,8 +204,8 @@ function App() {
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
       {!browse ? <div className={orderPage ? 'ordersScene' : 'accountScene'}>
-        {page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
-        : orderPage ? <Orders key={user.id} page={page} cartProps={cartProps} count={count}
+        {page==='genie' ? <Genie deliverySaved={deliverySaved} key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
+        : orderPage ? <Orders deliverySaved={deliverySaved} key={user.id} page={page} cartProps={cartProps} count={count}
             placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
@@ -270,7 +266,7 @@ function App() {
             <div className="grid">{items.slice(0,menu ? items.length : limit).map(i=>directory ?
               <Restaurant r={i} key={i.id}/> : <Dish key={i.id} d={i} shop={shop} menu={menu} closed={menu&&!place.is_open}/>)}</div>
             {!menu && limit<items.length && <button className="more" onClick={()=>setLimit(limit+12)}>Show more {directory?'restaurants':'dishes'}<ChevronDown/></button>}
-            {!directory && <p className="foot">City estimates include prep and travel to a city reference point. Please provide a delivery location for address-specific timing.</p>}
+            {!directory && <p className="foot">Delivery estimates include preparation and travel within the city. Street routes and traffic may vary.</p>}
           </>}
         </section>
         {!directory && <aside><Cart {...cartProps}/>{count>0 && <a className="primary cartPageLink" href="/cart">Review cart <ArrowRight/></a>}</aside>}

@@ -306,9 +306,7 @@ key, so two dishes with the same name stay separate.
 
 ## Accounts and food profiles
 
-Choose **Continue with Google** to create or reopen an account. The normal
-entry opens My profile. Links to Genie, orders, cart, settings and restaurants
-resume after sign-in. The session lasts seven days or until logout.
+Choose **Continue with Google** to create or reopen an account. Each new Google sign-in opens Discover. Signed-in customers can still open pages directly. The session lasts seven days or until logout.
 Local development uses disk-backed PGlite in
 `web/.local-db`. Run only one local server using that directory at a time.
 Production requires a PostgreSQL connection in the server environment variable
@@ -373,8 +371,7 @@ the same session cookie or bearer token as the private profile.
   The destination proxy is the mean latitude and longitude of all restaurants
   in the selected city. We approximate straight-line distance using 111.2 km
   per degree of latitude and adjust longitude by the cosine of latitude.
-  This estimate ignores roads and traffic. Provide a delivery location before
-  requesting address-specific timing. This milestone does not geocode addresses.
+  These are city estimates. The app does not geocode addresses or account for traffic.
 - GET `/api/cart` reads the persistent cart. POST JSON
   `{"dish_id":"D0005","quantity":1}` adds units. Pass the same additional diet
   and allergens on the add request to apply them for this selection. PUT sets
@@ -405,6 +402,21 @@ their own fields. Catalogue photos are generated illustrations of the 46 base
 dishes; portions and restaurant presentations can differ. All eligibility
 decisions continue to use the official catalogue records.
 
+Website checkout requires an address in the cart city and an Indian mobile number.
+If either is missing, Cart and Genie open the same delivery dialog. A single
+`PATCH /api/profile` with a `delivery` object containing `city`, `address` and
+`mobile` saves all three. A change of city prompts for a new address. Saving
+requests another preview and still requires approval. Customers with complete
+profiles can go straight to review. Cart review includes an Edit button.
+
+The order page shows the address saved at placement, the last four mobile digits
+and a city-based arrival estimate in IST. With multiple dishes, the estimate
+uses the longest preparation-plus-travel time. The simulator runs faster than
+the estimate, so delivered orders label it as the original estimate. Older orders
+have no delivery snapshot and keep their original layout. Contest evaluation
+tokens have no mandatory delivery fields. Local chat tests seed synthetic
+contact details before checkout.
+
 Authenticated GET /api/orders lists the customer's history. Add ?id=<order id>
 to read a single order. POST JSON to the same endpoint with action "preview"
 to receive a five-minute confirmation. The "place" action requires that
@@ -419,3 +431,5 @@ the persisted placement timestamp. No always-on timer is needed.
 
 Run `node orders.test.mjs http://127.0.0.1:4182` from web against a local
 preview. The test creates synthetic users and a simulated order.
+
+Run `node delivery.test.mjs` in web to check incomplete profiles, atomic saves, expired approvals after edits, estimates, receipt history and ownership using a disposable local database.

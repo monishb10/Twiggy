@@ -63,6 +63,8 @@ async function run(sample) {
   try {
     headers.Cookie=await testCookie()
     await request('profile','PUT',profile)
+    // Simulate an already completed delivery form, without changing the test's constraints.
+    await request('profile','PATCH',{delivery:{city:profile.city,address:profile.address||'Demo Street',mobile:'9000000000'}})
     const {turn} = await say(sample.text)
     check.first(turn)
     const saved = await (await request('cart')).json()

@@ -26,7 +26,7 @@ export default async function orders(req,res) {
     if (body?.action === 'cancel') return send(200,await cancelOrder(owner,body.id))
     return send(400,{error:'Unknown order action.'})
   } catch (e) {
-    if (e instanceof ShopError) return send(e.status,{error:e.message})
+    if (e instanceof ShopError) return send(e.status,{error:e.message,...e.details})
     if (e instanceof SyntaxError) return send(400,{error:'Invalid JSON.'})
     console.error('Order request failed',e.name,e.code)
     return send(503,{error:'Orders unavailable. Please try again.'})

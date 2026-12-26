@@ -64,9 +64,14 @@ export default async function genie(req,res,options={}) {
       let ok=false
       try {
         const result=await client.callTool({name,arguments:args},undefined,{timeout:12000})
-        if (result.isError) throw new ToolError(result.content[0].text.slice(0,400))
+        if (result.isError) {
+          if (['preview_order','place_order'].includes(name) && result._meta?.['twiggy.app/deliveryCity'])
+            turn.deliveryCity=result._meta['twiggy.app/deliveryCity']
+          throw new ToolError(result.content[0].text.slice(0,400))
+        }
         ok=true
         const data=result.structuredContent
+        if (name==='place_order' || name==='track_order') turn.orderId=data.id
         if (name==='view_cart'||name==='add_to_cart') {cart=data;send({cart})}
         return data
       } finally {

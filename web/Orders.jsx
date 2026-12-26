@@ -3,33 +3,46 @@ import {ArrowRight,Check,ChevronRight,ReceiptText,ShoppingBag} from 'lucide-reac
 import {api} from './ui.jsx'
 import {foodPhoto} from './photos.js'
 import {Cart} from './Shop.jsx'
+import {DeliveryPanel,DeliverySummary} from './Delivery.jsx'
 import './orders.css'
 
 const labels = {PLACED:'Placed',ACCEPTED:'Accepted',PREPARING:'Preparing',OUT_FOR_DELIVERY:'Out for delivery',DELIVERED:'Delivered',CANCELLED:'Cancelled'}
-const when = date => new Date(date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})
+const when = date => new Date(date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'})
 
-function Checkout({cart,placed,busy:editing}) {
+function Checkout({cart,placed,busy:editing,deliverySaved}) {
+  const [deliveryCity,setDeliveryCity]=useState('')
   const [preview,setPreview] = useState(null)
   const [extra,setExtra] = useState(false)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
-  useEffect(()=>{setPreview(null);setExtra(false);setError('')},[cart])
+  // A profile save also refreshes the cart. Keep its fresh preview if the lines are identical.
+  const contents=JSON.stringify(cart?.items)
+  useEffect(()=>{setPreview(null);setExtra(false);setError('')},[contents])
+  async function review() {
+    setPreview(null);setExtra(false);setBusy(true);setError('')
+    try {setPreview(await api('orders','POST',{action:'preview'}))}
+    catch(e) {
+      if (e.code==='DELIVERY_REQUIRED') setDeliveryCity(e.city)
+      else setError(e.message)
+    } finally {setBusy(false)}
+  }
   async function submit() {
+    if (!preview) return review()
     setBusy(true);setError('')
     try {
-      if (!preview) {
-        setPreview(await api('orders','POST',{action:'preview'}))
-      } else {
-        const order = await api('orders','POST',{action:'place',confirmation_id:preview.confirmation_id,
-          confirmed:true,confirmed_over_2000:extra})
-        placed(order.id)
-      }
+      const order = await api('orders','POST',{action:'place',confirmation_id:preview.confirmation_id,
+        confirmed:true,confirmed_over_2000:extra})
+      placed(order.id)
     } catch(e) {setPreview(null);setExtra(false);setError(e.message)}
     finally {setBusy(false)}
   }
   if (!cart?.items.length) return null
   return <section className="checkout">
-    {preview && <><h2>Review order</h2>{preview.items.map(i=><p key={i.id}>{i.quantity} × {i.name} · ₹{i.price*i.quantity}</p>)}
+    {deliveryCity && <DeliveryPanel city={deliveryCity} close={()=>setDeliveryCity('')}
+      saved={next=>{setDeliveryCity('');deliverySaved(next);review()}}/>}
+    {preview && <><h2>Review order</h2>
+      <DeliverySummary delivery={preview.delivery} edit={()=>setDeliveryCity(preview.delivery.city)}/>
+      {preview.items.map(i=><p key={i.id}>{i.quantity} × {i.name} · ₹{i.price*i.quantity}</p>)}
       <strong>Total ₹{preview.total}</strong>
       {preview.requires_extra_confirmation && <label className="inlineCheck"><input type="checkbox" checked={extra}
         onChange={e=>setExtra(e.target.checked)}/>I approve this order above ₹2,000.</label>}</>}
@@ -77,6 +90,7 @@ function OrderDetails({order,busy,cancel}) {
         <span>{i<=current && <Check aria-hidden="true"/>}</span>{labels[stage]}
       </li>)}
     </ol>}
+    <DeliverySummary delivery={order.delivery} status={order.status}/>
     {order.items.map(i=><div className="orderItem" key={i.id}>
       <img src={foodPhoto(i.name)} alt=""/>
       <div><strong>{i.name}</strong><p>{i.restaurant}</p>
@@ -126,7 +140,7 @@ function History({id}) {
   </section>
 }
 
-export function Orders({page,cartProps,count,placed}) {
+export function Orders({page,cartProps,count,placed,deliverySaved}) {
   const isCart=page==='cart'
   const id=page.split('/')[1]
   const {cart,busy}=cartProps.shop
@@ -144,7 +158,7 @@ export function Orders({page,cartProps,count,placed}) {
     </div>
     {isCart ? <>
       <Cart {...cartProps} standalone/>
-      <Checkout cart={cart} placed={placed} busy={busy}/>
+      <Checkout deliverySaved={deliverySaved} cart={cart} placed={placed} busy={busy}/>
     </> : <History key={page} id={id}/>}
   </div>
 }

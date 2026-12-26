@@ -14,7 +14,7 @@ export async function localCommerce() {
     if (req.url==='/mcp') return mcp(req,res)
     if (req.url==='/api/genie') return genie(req,res,{endpoint:base+'/mcp'})
     if (req.url==='/api/cart' || req.url.startsWith('/api/search?')) return cart(req,res)
-    if (req.url==='/api/orders') return orders(req,res)
+    if (req.url==='/api/orders' || req.url.startsWith('/api/orders?')) return orders(req,res)
     return identity(req,res)
   })
   await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))

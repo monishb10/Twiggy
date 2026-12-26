@@ -46,7 +46,9 @@ export function createTools(owner) {
       } catch (err) {
         const message = err instanceof ShopError ? err.message :
           'Operation unavailable. Check the cart or order before retrying.'
-        return { isError: true, content: [{ type: 'text', text: message }] }
+        const meta=err instanceof ShopError && err.details.code==='DELIVERY_REQUIRED'
+          ? {_meta:{'twiggy.app/deliveryCity':err.details.city}} : {}
+        return { ...meta, isError: true, content: [{ type: 'text', text: message }] }
       }
     })
   }

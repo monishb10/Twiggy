@@ -4,7 +4,7 @@ import {dishes,restaurants} from './server/catalogue.js'
 
 const {base,server,testCookie}=await localCommerce()
 const metrics=[]
-async function customer(budget=300) {
+async function customer(budget=300, withDelivery=true) {
   const headers={'Content-Type':'application/json'}
   headers.Cookie=await testCookie()
   async function api(path,body,method=body?'POST':'GET') {
@@ -13,6 +13,7 @@ async function customer(budget=300) {
     return response.json()
   }
   await api('profile',{city:'Bengaluru',diet:'veg',allergens:[],budget},'PUT')
+  if (withDelivery) await api('profile',{delivery:{city:'Bengaluru',address:'Demo Street',mobile:'9000000000'}},'PATCH')
   const chat=await api('genie')
   assert.ok(!chat.turns)
   console.log(chat.configured?'Gemini configured':'Basic commands, no Gemini key')
@@ -37,7 +38,7 @@ async function customer(budget=300) {
 
 try {
 assert.equal((await fetch(base+'/api/genie')).status,401)
-const a=await customer()
+const a=await customer(300,false)
 const greeting='Hi! How can I help with your food order today?'
 const decline='Sorry, I cannot help you with this.'
 async function checkLocal(message,reply) {
@@ -127,7 +128,14 @@ const same=await b.say('Make it two')
 assert.equal(same.cart.items[0].quantity,2)
 assert.ok(!same.trace.some(t=>t.name==='add_to_cart'))
 console.log('PASS independent chats, rejected and successful swaps, absolute quantity')
-await a.say('Preview order')
+const blocked=await a.say('Preview order')
+assert.equal(blocked.deliveryCity,'Bengaluru')
+assert.ok(!blocked.pending)
+assert.equal((await a.api('orders')).length,0)
+await a.api('profile',{delivery:{city:'Bengaluru',address:'Demo Street',mobile:'9000000000'}},'PATCH')
+const resumed=await a.say('Preview order')
+assert.ok(resumed.pending)
+assert.doesNotMatch(JSON.stringify(resumed),/Demo Street|9000000000/)
 await a.api('cart',{dish_id:'D0005'},'DELETE')
 assert.match((await a.say('yes')).reply,/out of date/)
 await a.say('Add D0005')

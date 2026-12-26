@@ -14,7 +14,7 @@ export async function api(path, method = 'GET', data) {
   })
   if (response.status === 401 && path === 'profile' && method === 'GET') return null
   const json = await response.json().catch(() => null)
-  if (!response.ok || !json) throw Object.assign(new Error(json?.error || 'Could not load this. Please retry.'), {status:response.status})
+  if (!response.ok || !json) throw Object.assign(new Error(json?.error || 'Could not load this. Please retry.'), {status:response.status,code:json?.code,city:json?.city})
   return json
 }
 

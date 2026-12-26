@@ -3,6 +3,7 @@ import {Activity, Clock3, Flame, Plus, RotateCcw, Send, Sparkles, Utensils} from
 import {api, clean, names, Panel} from './ui.jsx'
 import {FoodQuote} from './FoodQuote.jsx'
 import {foodPhoto} from './photos.js'
+import {DeliveryPanel} from './Delivery.jsx'
 import './genie.css'
 
 function Bill({data}) {
@@ -74,6 +75,7 @@ function Message({turn,add}) {
       <div>
         {turn.reply ? <p>{turn.reply}</p> :
           <span className="genieTyping" role="status"><span className="sr">Genie is typing</span><i/><i/><i/></span>}
+        {turn.orderId && <a className="link" href={'/orders/'+turn.orderId}>View delivery details</a>}
         {turn.shown?.map((d,i)=><DishOption key={d.id} dish={d} number={i+1} add={add}/>)}
         {turn.pending && <div className="genieReceipt"><b>Order preview</b><Bill data={turn.pending}/>
           <small>Expires {new Date(turn.pending.expires_at).toLocaleTimeString()}
@@ -83,7 +85,8 @@ function Message({turn,add}) {
   </article>
 }
 
-export function Genie({cart,updateCart,reload,city}) {
+export function Genie({cart,updateCart,reload,city,deliverySaved}) {
+  const [deliveryCity,setDeliveryCity]=useState('')
   const [chat,setChat]=useState(null), [draft,setDraft]=useState(''), [error,setError]=useState('')
   const [active,setActive]=useState(null)
   const [activity,setActivity]=useState(false)
@@ -124,6 +127,7 @@ export function Genie({cart,updateCart,reload,city}) {
           if (e.tool) setActive(a=>({...a,trace:[...a.trace,e.tool],running:''}))
           if (e.running) setActive(a=>({...a,running:e.running}))
           if (e.done) {
+            if (e.turn.deliveryCity) setDeliveryCity(e.turn.deliveryCity)
             finished=true
             const turns=/^reset( chat)?$/i.test(message.trim()) ? [] : (chat.turns||[]).slice(-11)
             setChat({...chat,version:e.version,turns:[...turns,e.turn],filters:e.filters})
@@ -176,6 +180,8 @@ export function Genie({cart,updateCart,reload,city}) {
       </form>
     </section>
     <FoodQuote page="genie" poster/>
+    {deliveryCity && <DeliveryPanel city={deliveryCity} close={()=>setDeliveryCity('')}
+      saved={next=>{setDeliveryCity('');deliverySaved(next);submit('Preview order')}}/>}
     {activity && <ActivityPanel turns={active?[...turns,active]:turns} close={()=>setActivity(false)}/>}
   </div>
 }

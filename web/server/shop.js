@@ -53,6 +53,20 @@ function cityCenter(city) {
   return local.length ? { lat: mean('lat'), lng: mean('lng') } : null
 }
 
+// Restaurants prepare in parallel. The last arriving dish sets the order ETA.
+export function cartJourney(items) {
+  const cities=new Set()
+  let eta_minutes=0
+  for (const {id} of items) {
+    const dish=menu.get(id)
+    const place=places.get(dish.restaurant_id)
+    cities.add(place.city)
+    eta_minutes=Math.max(eta_minutes,estimate(dish,place,cityCenter(lower(place.city))))
+  }
+  if (cities.size!==1) throw new ShopError('Your cart has dishes from different cities. Keep dishes from one city to check out.',409)
+  return {city:[...cities][0],eta_minutes}
+}
+
 export function menuWithEstimates(restaurant, menu) {
   const center = cityCenter(lower(restaurant.city))
   return menu.map(d => ({ ...d, eta_minutes: estimate(d, restaurant, center) }))
@@ -89,13 +103,13 @@ export function searchDishes(profile, filters) {
     if (eta_minutes <= maxEta)
       results.push({ ...d, restaurant: r.name, cuisine: r.cuisine, eta_minutes })
   }
-  return { results, eta_basis: 'City estimate only. Please provide a delivery location for an address-specific estimate.' }
+  return { results, eta_basis: 'City estimate only. Includes preparation and travel to a city reference point.' }
 }
 
 // The browser, MCP and chat share a cart. Read temporary exclusions from
 // the same row as the cart, without writing them into the saved profile.
 export async function readCustomer(owner) {
-  return one(`SELECT profile,cart,cart_revision,checkout,
+  return one(`SELECT profile,cart,cart_revision,checkout,mobile,google_sub IS NOT NULL AS website,
     COALESCE(genie #> '{filters,allergens}', '[]'::jsonb) AS exclusions
     FROM food_users WHERE id=$1`, [owner])
 }
