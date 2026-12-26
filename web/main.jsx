@@ -209,8 +209,8 @@ function App() {
             placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
-            <div className="accountLinks">{[['profile','My profile'],['settings','Food preferences']].map(([path,label])=>
-              <a key={path} aria-current={page.split('/')[0]===path?'page':undefined} href={'/'+path}>{label}</a>)}</div>
+            {/* Reserved for the customer's name and mobile number. */}
+            <div className="profileContactSpace" aria-hidden="true"/>
             <AccountSummary profile={profile}/>
           </div>
           {['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
