@@ -10,6 +10,7 @@ import {Orders} from './Orders.jsx'
 import {AccountSummary} from './AccountExtras.jsx'
 import './style.css'
 import { Genie } from './Genie.jsx'
+import { Welcome } from './Welcome.jsx'
 import { FoodQuote } from './FoodQuote.jsx'
 
 const blank = { allergens:[] }
@@ -63,7 +64,7 @@ function App() {
   const orderPage = page==='cart' || page==='orders' || page.startsWith('orders/')
   useEffect(()=>{
     if (!ready) return
-    const destination=!user && page!=='login' ? '/login' : user && authPage ? '/genie' : null
+    const destination=!user && page && page!=='login' ? '/login' : user && authPage ? '/genie' : null
     if (destination) {
       history.replaceState(null,'',destination)
       window.dispatchEvent(new PopStateEvent('popstate'))
@@ -174,6 +175,7 @@ function App() {
   const cartProps = {shop,user,account}
   const showCart = ()=>go('cart')
 
+  if (!page && !user) return <Welcome loading={!ready} notice={notice}/>
   if (!ready || !user || authPage) return <main className="shell guestScene">
     {!ready || user ? <p className="accountPaper" role="status">Opening Twiggy…</p>
       : <div className="quoteAuth">
