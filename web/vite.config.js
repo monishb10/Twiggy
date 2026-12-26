@@ -8,7 +8,7 @@ import shop from './api/cart.js'
 import discover from './api/discover.js'
 
 function installApi(server) {
-  const env = loadEnv(server.config.mode, process.cwd(), 'GEMINI_')
+  const env = loadEnv(server.config.mode, process.cwd(), ['GEMINI_', 'GOOGLE_CLIENT_ID'])
   server.middlewares.use((req, res, next) => {
     const path = req.url.split('?')[0]
     if (path === '/api/genie') return genie(req,res,{
@@ -18,8 +18,8 @@ function installApi(server) {
     if (path === '/api/orders') return orders(req,res)
     if (path === '/api/discover') return discover(req, res)
     if (path === '/api/search' || path === '/api/cart') return shop(req, res)
-    if (/^\/api\/(profile|auth\/(signup|login|logout)|eval\/token)$/.test(path))
-      return identity(req, res)
+    if (/^\/api\/(profile|auth\/(signup|login|logout|google)|eval\/token)$/.test(path))
+      return identity(req, res, {googleClientId:env.GOOGLE_CLIENT_ID})
     if (/^\/api\/restaurants(\/[^/]+\/menu)?\/?$/.test(path)) {
       return catalogue(req, res)
     }

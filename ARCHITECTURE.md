@@ -20,12 +20,14 @@ flowchart TD
 ## Where data lives
 
 - `web/prepare-data.mjs` stages the two official catalogue JSON files. The 120 restaurants and 3,000 dish listings retain their original IDs. Prices come from the catalogue. Variant names can share a photograph, but each listing keeps its own price and dietary fields.
-- `web/server/db.js` initializes three tables. `food_users` holds the profile, cart, cart revision, checkout preview and Genie conversation. `food_sessions` links an expiring token digest to a user. `food_orders` stores each owner's purchased items, prices, total, placement time and optional cancellation time.
+- `web/server/db.js` initializes four tables. `food_users` holds the profile, cart, cart revision, checkout preview and Genie conversation. `food_sessions` links an expiring token digest to a user. `food_orders` stores each owner's purchased items, prices, total, placement time and optional cancellation time. `food_google_nonces` records spent login challenges until the corresponding Google token expires. Later sign-ins remove expired entries.
 - Production uses PostgreSQL through `DATABASE_URL`. The evaluation runner uses an isolated, in-memory PGlite database and a new customer for each intent.
 
 ## Identity and tools
 
-Website login uses Passport, bcrypt and an HttpOnly session cookie. The chat handler validates this session and forwards the credential to the fixed MCP endpoint as a bearer token. External clients obtain a separate test identity from `POST /api/eval/token`. Private operations use the authenticated user ID. The model receives no session token or confirmation ID from the checkout state.
+Customers can sign in with a password through Passport and bcrypt or use Google Identity Services when configured. Both issue a Twiggy HttpOnly session cookie. A Google login verifies the ID token on the server and binds it to a short-lived browser challenge. The unique Google subject identifies the customer. A matching email on a password account requires explicit password confirmation before linking. Display names and optional customer-entered mobile numbers stay in dedicated account columns outside the food profile.
+
+The chat handler validates this session and forwards the credential to the fixed MCP endpoint as a bearer token. External clients obtain a separate test identity from `POST /api/eval/token`. Private operations use the authenticated user ID. The model receives no session token or confirmation ID from the checkout state.
 
 `web/server/mcp.js` registers eight tools with typed inputs and outputs. The website and MCP handlers call the same commerce functions.
 

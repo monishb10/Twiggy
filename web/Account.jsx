@@ -2,8 +2,10 @@ import React, { useState } from 'react'
 import { ArrowLeft, CheckCircle2, MapPin, Leaf, LogOut, Eye, EyeOff } from 'lucide-react'
 import { api, Panel, cities, options, diets, Select, Allergens } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
+import { GoogleSignIn } from './GoogleSignIn.jsx'
 
 export function Auth({ close, onLogin, pending, page }) {
+  const [linking,setLinking]=useState(false)
   const [signup, setSignup] = useState(page === 'signup')
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
@@ -24,9 +26,10 @@ export function Auth({ close, onLogin, pending, page }) {
   const Frame = page ? 'section' : Panel
   return <Frame title={signup ? 'Sign up' : 'Log in'} {...(page ? {className:"accountPaper authPage"} : {close,type:"auth"})}>
     <Mark/>
-    <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
-    <p>{pending ? 'Return to ' + pending.name + ' after signing in.' : 'Save your food preferences and pick up your cart on any device.'}</p>
-    <form className="stack" onSubmit={submit}>
+    <h2>{linking ? 'Connect Google' : signup ? 'Create your account' : 'Welcome back'}</h2>
+    {!linking && <p>{pending ? 'Return to ' + pending.name + ' after signing in.' : 'Save your food preferences and pick up your cart on any device.'}</p>}
+    <GoogleSignIn busy={busy} setBusy={setBusy} onLogin={onLogin} linking={linking} setLinking={setLinking}/>
+    {!linking && <form className="stack" onSubmit={submit}>
       <label>Email address<input type="email" name="email" autoComplete="username" required placeholder="you@example.com"/></label>
       <label>Password<span className="password">
         <input type={show ? 'text' : 'password'} name="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength="10" required placeholder="At least 10 characters"/>
@@ -41,7 +44,7 @@ export function Auth({ close, onLogin, pending, page }) {
           location.href=target+(origin?'?return='+encodeURIComponent(origin):'')
         } else setSignup(!signup);setError('')}}>{signup?'Already registered? Log in':'New here? Create account'}</button>
       <button className="back" type="button" onClick={close}><ArrowLeft/>Back to browsing</button>
-    </form>
+    </form>}
   </Frame>
 }
 

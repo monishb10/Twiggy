@@ -333,6 +333,27 @@ and bearer sessions expire in seven days. The session supplies the owner ID.
 From web, run `node identity.test.mjs http://127.0.0.1:4182` against the preview
 above. Each run creates synthetic database records.
 
+### Continue with Google
+
+Password login and evaluation tokens work without Google configuration. The button appears on login, signup and the guest cart sign-in dialog when a web client ID is configured.
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), choose the Twiggy project. Complete Branding and Audience if requested. If the app is in testing, include the accounts you plan to use as test users.
+2. Create or select an OAuth client with application type **Web application**. Register each of these as a separate **Authorized JavaScript origin**, with no path or trailing slash.
+   - `https://twiggy-genie-brown.vercel.app`
+   - `http://localhost`
+   - `http://localhost:4183`
+3. Put `GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com` in `web/.env.local` using the full client ID from Google. Set the same variable in Vercel Production, then redeploy. The popup callback needs no client secret or redirect URI. Keep the Gemini key separate.
+4. From `web`, run `npm ci`, then `npm run dev -- --host localhost --port 4183 --strictPort`. Use `http://localhost:4183/login`. A different port or hostname needs its own registered origin. For Vercel previews register the exact preview origin if needed.
+5. Try a new Google account. Save contact details in Account, sign out and sign back in. Check that the same details appear. For an existing email account, confirm its Twiggy password once to link Google. Verify both sign-in methods reach the same orders and cart.
+
+The browser receives a public client ID and nonce from GET `/api/auth/google`. The Google-hosted button returns an ID token to a JavaScript callback. POST `/api/auth/google` requires a same-origin request with the browser challenge cookie and JSON credential. The server checks the Google signature, issuer, audience, expiry, verified email and nonce. It consumes the challenge once before creating a session. The Google subject binds the account. The registered email is retained on repeat logins. Opening several login tabs or waiting over ten minutes can expire a challenge. Reload the login page to start again.
+
+The profile contact card uses the Google display name when available. Customers can edit it and optionally enter an Indian mobile number. This is an unverified contact field, never used for authentication. The app does not request phone or contacts permissions. PATCH `/api/profile` accepts a separate `contact` object with `name` and `mobile`. Both may be empty. Contact edits do not change dietary settings.
+
+Run `node google.test.mjs` from `web` for isolated verification with synthetic accounts, a temporary signing key and in-memory database. The test exercises the official token verifier with a local public key. A real Google popup requires a configured client and a manual browser check.
+
+See [Google setup](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid) and [server verification](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+
 ## Search and cart
 
 Sign in, save your profile and use Find dishes. Search and cart routes accept

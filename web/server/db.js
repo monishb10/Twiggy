@@ -13,6 +13,14 @@ async function connect() {
     id uuid PRIMARY KEY, email text UNIQUE, password_hash text,
     profile jsonb NOT NULL, created_at timestamptz DEFAULT now()
   )`)
+  await db.query(`ALTER TABLE food_users
+    ADD COLUMN IF NOT EXISTS google_sub text,
+    ADD COLUMN IF NOT EXISTS display_name text,
+    ADD COLUMN IF NOT EXISTS mobile text`)
+  await db.query('CREATE UNIQUE INDEX IF NOT EXISTS food_users_google_sub ON food_users(google_sub)')
+  await db.query(`CREATE TABLE IF NOT EXISTS food_google_nonces (
+    nonce text PRIMARY KEY, expires_at timestamptz NOT NULL
+  )`)
   await db.query(`CREATE TABLE IF NOT EXISTS food_sessions (
     digest text PRIMARY KEY, user_id uuid NOT NULL REFERENCES food_users(id),
     expires_at timestamptz NOT NULL

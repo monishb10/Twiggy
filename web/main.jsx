@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MapPin, UserRound, ShoppingBag, Search, ArrowLeft, ArrowRight, ChevronDown, X, Star, Store, Utensils, Soup } from 'lucide-react'
 import { Account, Auth } from './Account.jsx'
+import { ContactCard } from './ContactCard.jsx'
 import { Filters, Restaurant, Dish, Cart } from './Shop.jsx'
 import { api, Panel, cities, diets } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
@@ -201,7 +202,7 @@ function App() {
       {notice && <p role="alert">{notice}</p>}
       {!browse ? <div className={user && orderPage ? 'ordersScene' : 'accountScene '+(!user?'guestScene':'')}>
         {!ready ? <p role="status">Loading account…</p>
-        : !user ? <div className="quoteAuth"><Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
+        : !user ? <div className="quoteAuth"><Auth key={page==="signup"?"auth-signup":"auth-login"} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
           <FoodQuote key={page} page={page} poster/>
         </div>
         : page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
@@ -209,8 +210,7 @@ function App() {
             placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
-            {/* Reserved for the customer's name and mobile number. */}
-            <div className="profileContactSpace" aria-hidden="true"/>
+            <ContactCard key={user.id} user={user} onSave={setUser}/>
             <AccountSummary profile={profile}/>
           </div>
           {['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>

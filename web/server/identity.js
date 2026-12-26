@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { one } from './db.js'
+import { googleLogin } from './google.js'
 import { login, authenticate, issueToken, setCookie } from './auth.js'
 
 const empty = { city: '', address: '', diet: 'veg', allergens: [], budget: 300 }
@@ -26,7 +27,22 @@ export async function readBody(req) {
   return JSON.parse(raw)
 }
 
-export default async function identity(req, res) {
+const publicFields = 'id, email, profile, display_name, mobile, google_sub IS NOT NULL AS google_linked'
+
+function contactFields(input) {
+  if (!input || typeof input.name!=='string' || typeof input.mobile!=='string' ||
+      Object.keys(input).some(k=>!['name','mobile'].includes(k))) return null
+  const name=input.name.trim()
+  if (name.length>80 || /[\u0000-\u001f\u007f]/.test(name)) return null
+  const number=input.mobile.trim().replace(/[() -]/g,'')
+  if (!number && input.mobile.trim()) return null
+  if (!number) return [name||null,null]
+  const indian=number.match(/^(?:\+?91)?([6-9]\d{9})$/)
+  if (!indian) return null
+  return [name||null,'+91'+indian[1]]
+}
+
+export default async function identity(req, res, options={}) {
   function send(status, value) {
     res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'private, no-store' })
     res.end(JSON.stringify(value))
@@ -35,8 +51,9 @@ export default async function identity(req, res) {
   const method = req.method
   const invalid = () => send(400, { error: 'Check your profile fields.' })
   try {
+    const google = path === '/api/auth/google'
     const isProfile = path === '/api/profile'
-    if (isProfile ? !['GET','PUT','PATCH'].includes(method) : method !== 'POST')
+    if (isProfile ? !['GET','PUT','PATCH'].includes(method) : method !== 'POST' && !(google && method==='GET'))
       return send(405, { error: 'Method not allowed' })
     const logout = path === '/api/auth/logout'
     if (req.headers.origin && !req.headers.authorization && path !== '/api/eval/token' &&
@@ -49,6 +66,8 @@ export default async function identity(req, res) {
       try { body = await readBody(req) } catch { return invalid() }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return invalid()
     }
+
+    if (google) return await googleLogin(req,res,send,body,empty,options.googleClientId ?? process.env.GOOGLE_CLIENT_ID)
 
     if (path === '/api/eval/token') {
       const data = profile(body)
@@ -68,15 +87,22 @@ export default async function identity(req, res) {
       }
       const id = session.user_id
       if (method === 'GET')
-        return send(200, await one('SELECT id, email, profile FROM food_users WHERE id=$1', [id]))
+        return send(200, await one(`SELECT ${publicFields} FROM food_users WHERE id=$1`, [id]))
       if (method === 'PATCH') {
+        if (Object.hasOwn(body,'contact')) {
+          const fields = contactFields(body.contact)
+          if (!fields || Object.keys(body).length!==1)
+            return send(400,{error:'Use a name up to 80 characters and a valid Indian mobile number, or leave either blank.'})
+          return send(200, await one(`UPDATE food_users SET display_name=$1, mobile=$2
+            WHERE id=$3 RETURNING ${publicFields}`, [...fields,id]))
+        }
         const allowed = ['city','address','diet','allergens','budget']
         if (!Object.keys(body).length || Object.keys(body).some(key=>!allowed.includes(key))) return invalid()
         for (let attempt=0; attempt<3; attempt++) {
           const old = await one('SELECT profile FROM food_users WHERE id=$1',[id])
           const next = profile({...old.profile,...body}, !Object.hasOwn(body,'city'))
           if (!next) return invalid()
-          const updated = await one('UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 AND profile=$3 RETURNING id,email,profile',
+          const updated = await one(`UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 AND profile=$3 RETURNING ${publicFields}`,
             [JSON.stringify(next),id,JSON.stringify(old.profile)])
           if (updated) return send(200,updated)
         }
@@ -84,7 +110,7 @@ export default async function identity(req, res) {
       }
       const data = profile(body)
       if (!data) return invalid()
-      return send(200, await one('UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 RETURNING id, email, profile',
+      return send(200, await one(`UPDATE food_users SET profile=$1, checkout=NULL WHERE id=$2 RETURNING ${publicFields}`,
         [JSON.stringify(data), id]))
     }
 

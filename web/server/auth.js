@@ -8,7 +8,7 @@ const passport = new Passport()
 passport.use(new Strategy({ usernameField: 'email' }, async (email, password, done) => {
   try {
     const user = await one('SELECT id, password_hash FROM food_users WHERE email=$1', [email])
-    const valid = user && await bcrypt.compare(password, user.password_hash)
+    const valid = user?.password_hash && await bcrypt.compare(password, user.password_hash)
     done(null, valid ? user : false)
   } catch (error) { done(error) }
 }))
