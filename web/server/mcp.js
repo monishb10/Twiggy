@@ -58,16 +58,29 @@ export function createTools(owner) {
     match_field: z.enum(['dish','restaurant']).optional(), restaurant_id: text.optional(),
     group_by_restaurant: z.boolean().optional(), cheapest_first: z.boolean().optional(),
     spice_level: int.min(0).max(5).optional(), min_rating: z.number().min(0).max(5).optional(),
-    offset: int.nonnegative().default(0)
+    breakfast:z.boolean().optional(), variety:z.boolean().optional(), highest_rated_first:z.boolean().optional(), offset: int.nonnegative().default(0)
   }, {
     ...eta, total_matches: int, next_offset: int.optional(),
     restaurants: z.array(z.object({id:text, name:text, city:text, cuisine:text,
       rating:z.number(), from_price:int, matching_dishes:int})).optional(),
     results: z.array(dish.extend({ restaurant: text, cuisine: text }))
-  }, async ({ offset, group_by_restaurant, cheapest_first, ...filters }) => {
+  }, async ({ offset, group_by_restaurant, cheapest_first, highest_rated_first, breakfast, variety, ...filters }) => {
     // Match the website's query-string representation, including zero values.
-    const { results } = searchDishes(shoppingProfile(await user()), query(filters))
+    const eligible = searchDishes(shoppingProfile(await user()), query(filters)).results
+    // Dataset has no meal tags. Offer common breakfast dishes, never inferred hours.
+    const results = breakfast ? eligible.filter(d=>/\b(?:dosa|idli|upma|vada|paratha)\b/i.test(d.name)) : eligible
+    if (highest_rated_first) results.sort((a,b)=>b.rating-a.rating || a.price-b.price)
     if (cheapest_first) results.sort((a,b) => a.price-b.price || b.rating-a.rating)
+    if (variety && !group_by_restaurant && !cheapest_first && !highest_rated_first) {
+      // Put one dish from each cuisine first. Keep the rest for pagination.
+      const first = new Set()
+      const cuisines = new Set()
+      for (const d of results) {
+        if (!cuisines.has(d.cuisine)) first.add(d.id)
+        cuisines.add(d.cuisine)
+      }
+      results.sort((a,b)=>Number(first.has(b.id))-Number(first.has(a.id)))
+    }
     const end = offset + 30
     if (group_by_restaurant) {
       const groups = new Map()
@@ -82,6 +95,7 @@ export function createTools(owner) {
         group.matching_dishes++
       }
       const rows = [...groups.values()]
+      if (highest_rated_first) rows.sort((a,b)=>b.rating-a.rating)
       return {results:[], restaurants:rows.slice(offset,end), total_matches:rows.length,
         next_offset:end<rows.length ? end : undefined, eta_basis:'City estimate'}
     }

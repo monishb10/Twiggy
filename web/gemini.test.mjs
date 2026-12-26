@@ -257,3 +257,41 @@ for (const message of ['i need noddles','add the first two in the cart']) {
 }
 assert.deepEqual(directTools,['search_restaurants','add_to_cart'])
 console.log('PASS direct typo search and multi-add with planner configured')
+
+// Reproduce the transcript with a provider configured but unable to plan.
+// The four direct reads and the explicit cart edit must never need its permission.
+const transcript={}
+const recorded=[]
+const offline={
+  choose:async()=>{throw Object.assign(new Error('offline'),{status:503})},
+  onFallback:(phase,error)=>recorded.push([phase,error.status])
+}
+const testCart={items:[],total:0,budget:4000}
+async function offlineTurn(message) {
+  let answer=''
+  await respond({message,state:transcript,city:profile.city,cart:testCart,model:offline,
+    write:t=>{answer+=t},call:async(name,args)=>{
+      if (name==='search_restaurants') return searchDishes(profile,args)
+      assert.equal(name,'add_to_cart')
+      assert.equal(message,'add the first two in the cart')
+      assert.equal(args.dish_id,transcript.shown[0].id)
+      assert.deepEqual(args.additional_dish_ids,[transcript.shown[1].id])
+      return {total:transcript.shown[0].price+transcript.shown[1].price}
+    }})
+  assert.doesNotMatch(answer,/Gemini|unavailable|cannot help/)
+  return answer
+}
+await offlineTurn('tell me the food for morning')
+await offlineTurn('add the first two in the cart')
+for (const message of ['i need noddles','i needd nooddles']) {
+  await offlineTurn(message)
+  assert.ok(transcript.shown.length && transcript.shown.every(d=>/noodles/i.test(d.name)))
+}
+await offlineTurn('what are the food availables')
+assert.deepEqual(recorded,[])
+await offlineTurn('Find me dosa in Bengaluru below 300 without peanuts')
+assert.deepEqual(recorded,[['plan',503]])
+assert.ok(transcript.shown.length && transcript.shown.every(d=>/dosa/i.test(d.name) && d.price<300 && !d.allergens.includes('peanut')))
+for (const [s,expected] of [['bina moongfali',['peanut']],['soy nahi',['soy']],['verkadalai vendam',['peanut']],['paal illama',['dairy']]])
+  assert.deepEqual(statedAllergens(s),expected)
+console.log('PASS transcript, provider outage, filters and regional exclusion phrases')

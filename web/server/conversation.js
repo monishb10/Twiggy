@@ -25,6 +25,12 @@ export function conversation(message) {
     return {reply:'Open Profile, edit your delivery details or food preferences, then save your changes.'}
   if (/^(?:how (?:do|can) I )?cancel (?:an?|my|the)(?: food)? order$/i.test(plain))
     return {reply:'Open Orders, select the order and choose Cancel before preparation starts.'}
+  // Plain arithmetic is unrelated. Numbered items require an explicit cart destination.
+  const numbered = s.match(/^add\s+(?:items?\s+|options?\s+)?([1-5])\s*(?:and|&|,)\s*([1-5])\s+(?:to|in|into)\s+(?:(?:my|the)\s+)?cart[!. ]*$/i)
+  if (numbered) {
+    const positions=['','first','second','third','fourth','fifth']
+    return {request:'add '+positions[numbered[1]]+' and '+positions[numbered[2]]+' to my cart'}
+  }
   if (/\b(?:weather|forecast|cricket|football|stock market|prime minister|president|capital of|lyrics|numbers|letters?|paragraph|sentence|equation|planets?|code in|javascript|maths?|movie|song|poem|joke|horoscope|recipe|programming|python script|source code|timer|alarm|wallpaper|background|parcel|train tickets?|flight tickets?)\b/i.test(s) ||
       /^(?:calculate|solve|translate|(?:show me )?how to draw|write (?:me )?(?:a|an|some|code)|how (?:do|can) I (?:cook|make|prepare) (?!an? order|my order))\b/i.test(s) ||
       /^(?:what(?:'s| is) )?(?:add )?\d+\s*(?:[+*/×÷=-]|plus|minus|times|and)\s*\d+/i.test(s))
@@ -64,10 +70,10 @@ export function selectionEdit(message) {
 export function groupSelection(message, shown) {
   const phrase = message.toLowerCase().trim().replace(/\s+/g,' ')
     .replace(/^(?:(?:can|could|would) you |please )+/,'')
-    .replace(/(?:,? please)?[!.? ]*$/,'')
+    .replace(/(?:,? (?:please|pls|plz))?[!.? ]*$/,'')
   const selection = phrase.match(/^add (?:the )?(.+?)(?: (?:to|in|into) (?:my |the )?(?:cart|basket))?$/)?.[1]
   if (!selection) return
-  const prefix = selection.match(/^(?:first|top) (two|three|four|five|\d+)(?: (?:dishes|items|options|ones|results))?$/)
+  const prefix = selection.match(/^(?:first|1st|top) (two|three|four|five|\d+)(?: (?:dishes|items|options|ones|results))?$/)
   if (prefix) {
     const count = ({two:2,three:3,four:4,five:5})[prefix[1]] ?? Number(prefix[1])
     return count >= 2 && count <= shown.length ? shown.slice(0,count) : []

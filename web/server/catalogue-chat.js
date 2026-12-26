@@ -45,7 +45,7 @@ export function showDishDetails(s, shown, write, suggestedId) {
   const dish = index >= 0 ? shown[index] : named.length === 1 ? named[0] :
     shown.find(d => d.id === suggestedId) || (shown.length === 1 && shown[0])
   if (!dish) return write('Which dish do you mean? You can use its name or number in the results.')
-  const allergens = dish.allergens.length ? 'Listed allergens: '+dish.allergens.join(', ')+'.' : 'No allergens are listed.'
+  const allergens = dish.allergens.length ? 'Listed allergens include '+dish.allergens.join(', ')+'.' : 'No allergens are listed.'
   write(dish.name+' at '+dish.restaurant+' costs ₹'+dish.price+'. It is '+dish.veg_type+
     ', spice '+dish.spice_level+'/5, rating '+dish.rating+'/5. '+allergens+' Estimated delivery: '+dish.eta_minutes+' minutes (city estimate).')
 }
@@ -53,7 +53,8 @@ export function showDishDetails(s, shown, write, suggestedId) {
 // Use the authenticated MCP search for every recommendation, including menus.
 export async function browse({s,p,state,filters,cart,call,model,write}) {
   const previous = state.browse || {}
-  const refinement = /^(?:actually\s+)?(?:under|below|within|up to|less than|cheaper|budget friendly for|make that)\b/i.test(s)
+  const more = s==='show more'
+  const refinement = more || !dishQuery(s) && /^(?:actually\s+)?(?:under|below|within|up to|less than|cheaper|budget friendly for|make that)\b/i.test(s)
   const scope = refinement ? {...previous} : {}
   const menu = /\bmenu\b/i.test(s) || p.action === 'menu'
   const listPlaces = /\b(restaurants?|caf[eé]s?|eater(?:y|ies)|spots?|places? (?:to eat|for)|where (?:can (?:i|we)|to|should (?:i|we)) (?:eat|find|get|order|go))\b/i.test(s)
@@ -80,6 +81,9 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   const requestedName = s.match(/\b(?:restaurants?|places) (?:named|called)\s+(.+?)(?:\s+in\s+|[?.!]|$)/i)?.[1] || p.restaurant_name
   const nameSearch = !place && requestedName && listPlaces && (!literal || /\b(?:named|called)\b/i.test(s))
   if (!refinement) {
+    scope.variety = /^show available food\b/i.test(s)
+    scope.breakfast = !literal && /\b(?:breakfast|morning)\b/i.test(s)
+    scope.ranked = /\b(best|top|highest[- ]rated)\b/i.test(s)
     scope.group = !menu && !place && (listPlaces || (!literal && (!asksForFood || refersToPlaces) && p.action === 'restaurants'))
     scope.match_field = nameSearch ? 'restaurant' : 'dish'
     const served = s.match(/\b(?:serve|serves|serving|offer|offering)\s+(.+?)(?:\s+(?:in|under|below|within)\s+|[?.!]|$)/i)?.[1]
@@ -93,13 +97,16 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   }
   scope.cheapest = /budget[- ]friendly|cheapest|affordable/i.test(s) || !!scope.cheapest
   if (menu && place && !named) scope.q = ''
-  const args = {...filters, q:scope.q, match_field:scope.match_field || 'dish',
+  const args = {...filters, q:scope.q, breakfast:scope.breakfast, variety:scope.variety, match_field:scope.match_field || 'dish',
     cuisine:scope.cuisine, restaurant_id:scope.restaurant_id, group_by_restaurant:!!scope.group,
-    cheapest_first:scope.cheapest}
+    cheapest_first:scope.cheapest, highest_rated_first:scope.ranked}
   const count = s.match(/^(?:order|get me) (\d+)\b/i)?.[1] ||
     s.match(/\bfor (two|three|four)\s*(?:people|servings|portions)?[.!? ]*$/i)?.[1] ||
     s.match(/\bfor (\d+) (?:people|servings|portions)[.!? ]*$/i)?.[1]
-  const portions = Number(count) || ({two:2,three:3,four:4})[count]
+  const portions = more ? scope.portions : Number(count) || ({two:2,three:3,four:4})[count]
+  scope.portions=portions
+  scope.offset=more ? (previous.offset||0)+5 : 0
+  if (scope.offset) args.offset=scope.offset
   if (portions > 1) {
     args.max_price = Math.min(args.max_price ?? Infinity,Math.floor((cart.budget-cart.total)/portions))
     args.max_price = Math.max(0,args.max_price)
@@ -111,10 +118,11 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
       (restaurant.is_open ? 'open.' : 'closed.')
   }
   const data = await call('search_restaurants',args)
+  if (more && !data.results.length && !data.restaurants?.length)
+    return write('That’s the end of these results. Would you like to try a different dish or cuisine?')
   state.browse = scope
   // There are at most 20 restaurants per city in this catalogue (one MCP page).
   const places = data.restaurants || []
-  if (/\b(best|top|highest[- ]rated)\b/i.test(s)) places.sort((a,b) => b.rating-a.rating)
   state.places = places.slice(0,5)
   state.shown = data.results.slice(0,5)
   if (scope.group) {
@@ -125,10 +133,14 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
   }
   if (!state.shown.length && portions > 1)
     return write('No matching dish fits '+portions+' portions within your remaining ₹'+(cart.budget-cart.total)+' budget. Would you like fewer portions?')
-  if (!state.shown.length) return write([intro,'No matching dishes. You can adjust the search filters.'].filter(Boolean).join(' '))
+  if (!state.shown.length) {
+    const target=scope.q ? ' for '+scope.q : ''
+    return write([intro,'No matching dishes'+target+' in '+filters.city+' with these preferences. Would you like to try a different dish?'].filter(Boolean).join(' '))
+  }
   if (intro) return write(intro+' Here are matching dishes from its menu.')
+  const countShown=state.shown.length
   if (literal || refinement && scope.q)
-    return write('Here are '+state.shown.length+' matching dish'+(state.shown.length===1?'':'es')+' in '+filters.city+'.')
+    return write('I found '+countShown+(more?' more':'')+' '+(scope.q || literal)+' option'+(countShown===1?'':'s')+' in '+filters.city+'.')
   // The structured cards already describe a routine recommendation. Keep the
   // streamed provider summary for turns explicitly requesting an explanation.
   if (model && /\b(?:why|explain|compare|difference)\b/i.test(s)) {
@@ -136,8 +148,8 @@ export async function browse({s,p,state,filters,cart,call,model,write}) {
     catch (error) {
       if (!(error.status===429 || error.status>=500 || error.name==='AbortError')) throw error
       model.onFallback?.('reply',error)
-      write('Gemini summary unavailable. ')
     }
   }
-  write('Here are your matches. Times are city estimates.')
+  if (scope.breakfast) return write('Here '+(countShown===1?'is a breakfast idea':'are '+countShown+' breakfast ideas')+' in '+filters.city+'.')
+  write('Here '+(countShown===1?'is one option':'are '+countShown+(more?' more':'')+' options')+' in '+filters.city+'. Times are city estimates.')
 }

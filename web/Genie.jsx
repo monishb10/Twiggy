@@ -21,6 +21,7 @@ function ActivityPanel({turns,close}) {
     {turns.slice().reverse().map((turn,index)=><section key={turns.length-index}>
       <h3>{turn.message}</h3>
       {turn.ms!=null && <small>{turn.ms} ms total</small>}
+      {turn.providerEvents?.fallback && <small>Used catalogue search after a provider {clean(turn.providerEvents.fallback.reason)}.</small>}
       {turn.trace?.map((tool,i)=><div key={i}>
         <span>{clean(tool.name)}</span><b>{tool.ok?'OK':'Failed'} · {tool.ms} ms</b>
       </div>)}

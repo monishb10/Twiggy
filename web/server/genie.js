@@ -1,3 +1,4 @@
+import { foodAnswer, readRequest } from './food-language.js'
 import { conversation, groupSelection, orderingContext, implicitCartTarget, selectionEdit, unrelated, welcome } from './conversation.js'
 import { dishes } from './catalogue.js'
 import { allergenLabel, statedAllergens } from './allergens.js'
@@ -34,15 +35,17 @@ function constraints(previous, p, s) {
     if (p[k] !== undefined && f[k] === undefined) f[k]=p[k]
   const city = s.match(/\b(Bengaluru|Mumbai|Delhi|Hyderabad|Pune|Chennai)\b/i)
   if (city) f.city=city[1]
-  const price = numberLimit(s,/(?:under|below|less than|up to|max(?:imum)?)\s*₹?\s*(\d+)(?:\s*(?:rs|rupees))?\b(?![ -]*min)/i)
+  const price = numberLimit(s,/(?:under|below|less than|up to|within|max(?:imum)?)\s*₹?\s*(\d+)(?:\s*(?:rs|rupees))?\b(?![ -]*min)/i)
   const rupees = numberLimit(s,/(?:budget(?: of)?|for|up to)\s*₹?\s*(\d+)\s*(?:rs|rupees)\b/i)
   if (rupees) f.max_price=rupees
   if (price) f.max_price=price-Number(/\b(under|below|less than)\b/i.test(s))
   const eta = numberLimit(s,/(\d+)[ -]*min/i)
   if (eta) f.max_eta=eta
-  if (/less spicy|mild/i.test(s)) delete f.min_spice
-  else if (/\bspicy\b/i.test(s)) f.min_spice=4
-  if (/mild/i.test(s)) f.max_spice=2
+  if (/\b(?:less spicy|mild|not spicy|non[- ]spicy)\b/i.test(s)) {
+    delete f.min_spice
+    f.max_spice=/\b(?:not spicy|non[- ]spicy)\b/i.test(s) ? 0 : 2
+  }
+  else if (/\bspicy\b/i.test(s)) {delete f.max_spice; f.min_spice=4}
   if (/\bveg(etarian)?\b/i.test(s) && !/non[- ]?veg/i.test(s)) f.diet='veg'
   if (/\bjain\b/i.test(s)) f.diet='jain'
   const avoid = [...(previous.allergens||[]),...(p.allergens||[]),...statedAllergens(s)]
@@ -75,16 +78,31 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   }
   if (/^(no|stop|cancel)$/i.test(s)) return write('No order placed.')
   // Never turn "hi, yes" into approval. Only the original message above can approve.
-  s = request
+  s = request.replace(/\s+/g,' ').trim()
   if (/^(?:please )?(?:(?:find|suggest|get|recommend)(?: me)? )?(?:anything|something)(?: (?:nice|good|tasty|delicious))?[!.? ]*$/i.test(s))
     return write('What dish or cuisine would you like?')
   const from = s.match(/^(?:order|get food) from (.+?)(?:[,!?]|$)/i)
   if (from && !namedRestaurant(s))
     return write('I could not find that restaurant. Which restaurant would you like?')
   const direct = command(s)
-  // Only correct known dish spellings on reads. Never guess an ID for a cart edit.
-  if (direct==='search') s=s.replace(/\b(?:noddles?|noodels|noodls|noodle)\b/gi,'noodles')
   const shown = state.shown || []
+  let localRead=false
+  if (direct==='search' || direct==='cart') {
+    const answer=foodAnswer(s,state,cart)
+    if (answer) return write(answer)
+  }
+  if (direct==='search') {
+    const read=readRequest(s)
+    s=read.s
+    localRead=read.local
+    if (read.unavailable) {
+      state.shown=[]
+      state.places=[]
+      delete state.browse
+      return write('I couldn’t find '+read.unavailable+' in the catalogue. Would you like to see other dishes?')
+    }
+    if (read.more && !state.browse) return write('What dish or cuisine would you like to see?')
+  }
   if (direct==='add') {
     const selected = groupSelection(s,shown)
     if (selected) {
@@ -98,7 +116,7 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
       return write('Added one each of '+names+'. Cart total ₹'+updated.total+'.')
     }
   }
-  const inScope = orderingContext(s) || statedAllergens(s).length>0
+  const inScope = localRead || orderingContext(s) || statedAllergens(s).length>0
   // A verb and a number alone don't identify a cart change.
   const edit = ['add','set','swap','remove'].includes(direct)
   const implicit = edit && implicitCartTarget(s)
@@ -120,20 +138,18 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
   }
   if (direct === 'clarify') return write('Would you like information about a dish or a change to your cart?')
   // Explicit references and commands already have an authoritative source.
-  const details = /\b(allergen|allergens|contain|contains|peanuts?|dairy|gluten|spicy|spice|cost|price|how much|rating|veg|vegetarian|jain|delivery|eta)\b/i.test(s)
-  if (direct==='search' && details && ordinalIndex(s)>=0 && shown.length && !/\brestaurant\b/i.test(s))
+  const details = /\b(allergen|allergens|contain|contains|peanuts?|dairy|gluten|soy|eggs?|nuts?|spicy|spice|cost|price|how much|rating|veg|vegetarian|jain|delivery|eta|arrive|how long|tell me about|details|ingredients)\b/i.test(s)
+  if (direct==='search' && details && ordinalIndex(s)>=0 && !/\b(?:restaurant|menu)\b/i.test(s))
     return showDishDetails(s,shown,write)
-  if (direct==='search' && shown.length && /^(?:which|what)(?: one| dish| of these)? (?:is|'s) (?:the )?(cheapest|fastest|least spicy|highest rated)[?.! ]*$/i.test(s)) {
-    const rank = d=>/fastest/i.test(s) ? d.eta_minutes : /least spicy/i.test(s) ? d.spice_level : /highest rated/i.test(s) ? -d.rating : d.price
+  if (direct==='search' && shown.length && /^(?:which|what)(?: one| dish| of these)? (?:is|'s) (?:the )?(cheapest|fastest|least spicy|mildest|spiciest|highest rated|best rated)[?.! ]*$/i.test(s)) {
+    const rank = d=>/fastest/i.test(s) ? d.eta_minutes : /least spicy|mildest/i.test(s) ? d.spice_level :
+      /spiciest/i.test(s) ? -d.spice_level : /rated/i.test(s) ? -d.rating : d.price
     const best = shown.reduce((a,b)=>rank(a)<=rank(b)?a:b)
     return showDishDetails('',shown,write,best.id)
   }
   const explicitMenu = /\bmenu\b/i.test(s) && (ordinalIndex(s)>=0 || namedRestaurant(s))
   let p={action:direct}
-  // A short, literal dish request is already grounded in the catalogue.
-  const plainDish = s.toLowerCase().replace(/^(?:please )?(?:i (?:need|want|would like)|i'd like|find|show|get)(?: me)? (?:some )?/,'')
-    .replace(/(?: please)?[!.? ]*$/,'')
-  const needsPlanner = direct==='search' ? !explicitMenu && dishQuery(s)!==plainDish :
+  const needsPlanner = direct==='search' ? !explicitMenu && !localRead :
     direct==='swap' ? !/less spicy|milder/i.test(s) : direct==='add' && !exactId(s) && ordinalIndex(s)<0
   if (direct==='search' && !inScope && !model) return write(unrelated)
   if (model && needsPlanner) {
@@ -146,7 +162,6 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
       model.onFallback?.('plan',error)
       model=null
       if (!inScope) return write(unrelated)
-      write('Gemini is unavailable. Using basic search.\n')
     }
   } else model=null
   // A proposed tool call cannot authorize a cart edit or initiate checkout.
@@ -179,7 +194,7 @@ export async function respond({state, message:s, city, cart, loadCart, call, mod
     send({order})
     return write('Order '+order.id+' · '+order.status)
   }
-  if (action==='cart') return write('Your cart total is ₹'+cart.total+'.')
+  if (action==='cart') return write(cart.items.length ? cart.items.map(i=>i.quantity+' × '+i.name).join(', ')+'. Total ₹'+cart.total+'.' : 'Your cart is empty.')
   const f = state.filters = constraints(state.filters || {city},p,s)
   if (['search','restaurants','menu'].includes(action))
     return browse({s,p,state,filters:f,cart,call,model,write})

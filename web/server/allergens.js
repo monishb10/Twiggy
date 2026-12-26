@@ -3,7 +3,8 @@
 const aliases = new Map([
   ['peanuts','peanut'], ['groundnut','peanut'], ['groundnuts','peanut'],
   ['tree_nuts','tree_nut'], ['eggs','egg'], ['soya','soy'],
-  ['soybean','soy'], ['soybeans','soy'], ['milk','dairy']
+  ['soybean','soy'], ['soybeans','soy'], ['milk','dairy'],
+  ['moongfali','peanut'], ['verkadalai','peanut'], ['doodh','dairy'], ['paal','dairy']
 ])
 
 export function allergenLabel(value) {
@@ -23,8 +24,8 @@ const term = '(?:'+names+')\\b'
 const separator = '(?:\\s*[,/&]\\s*(?:(?:and|or)\\s+)?|\\s+(?:and|or)\\s+)'
 const list = term+'(?:'+separator+term+')*'
 const exclusion = new RegExp(
-  '\\b(?:no|without|avoid|allergic to|free of|allergy to)\\s+('+list+')'+
-  '|\\b('+list+')[ _-]free\\b'+
+  '\\b(?:no|without|avoid|allergic to|free of|allergy to|bina)\\s+('+list+')'+
+  '|\\b('+list+')[ _-](?:free|nahi|nahin|vendam|venam|illama|illamal)\\b'+
   '|\\b(?:allergic to|allergy to)\\s+([a-z][a-z-]*)\\b','gi')
 const word = new RegExp('\\b'+term,'gi')
 

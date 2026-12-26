@@ -167,6 +167,45 @@ The separate Genie regression suite exercises a known injected description (R023
 
 ## Genie web chat
 
+### Everyday chat checks
+
+Run `node chat-language.test.mjs` from `web` after preparing the dataset.
+This starts the authenticated chat, cart and Streamable HTTP MCP handlers
+with synthetic customers and an isolated database. The test disables Gemini.
+It covers 139 cases across 142 messages, including setup turns. Some cases
+are alternate phrasings of the same request. In local testing the original
+3f1fc23 handlers passed 53/139 and these changes passed 139/139. These are
+development checks written for this patch, separate from the official
+40-intent evaluation. The [basic run](genie-smarter-basic.json) and
+[hosted Gemini run](genie-smarter-chat.json) matched on every intent.
+Both scored 36/40 with zero observed violations and exited with code 1.
+IDs 15 and 29 failed on affordability. The fixtures limited IDs 5 and 6.
+
+With 12-second pacing, the hosted run recorded 55 turns, 108 MCP calls,
+23 Gemini plans and 17,074 reported tokens. Twenty passing intents used
+Gemini on the first turn. IDs 1, 7, 9 and 13 passed using fallback
+(two provider errors and two timeouts). There was one planner retry.
+Mean chat latency was 3,927.99 ms per intent.
+
+Try “tell me the food for morning”, “add the first two in the cart”,
+“i needd nooddles”, “show me more”, “compare 1 and 2”, or “what are the food
+availables”. You can also try “mujhe dosa chahiye” and “enakku idly venum”.
+Common mixed-language phrases are supported with English replies. Search
+corrections use a small alias list and unique near matches from the menu.
+They do not select cart IDs or approve orders. Ambiguous spellings and
+unrecognized exclusions still need clarification. Use Profile for saved
+allergens. Menu labels are not a complete ingredient list.
+
+The optional MCP search flags `breakfast`, `variety` and `highest_rated_first`
+apply to eligible results before paging. Breakfast recommendations use common
+dish names because meal periods are absent from the data. Broad availability
+questions prioritize one dish from each cuisine. “Show more” reuses the
+last search and moves forward five results. Provider fallback information
+is available under Activity. Run `node gemini.test.mjs` for offline SDK
+and provider-failure fixtures.
+
+### Using the web chat
+
 Open `/genie` after signing in. The server uses the customer's existing
 HTTP-only session as a bearer on the fixed MCP URL. Vite uses the local
 loopback port. Production uses `https://twiggy-genie-brown.vercel.app/mcp`.
