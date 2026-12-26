@@ -5,8 +5,8 @@ import { Account, Auth } from './Account.jsx'
 import { Filters, Restaurant, Dish, Cart } from './Shop.jsx'
 import { api, Panel, cities, diets } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
-import {Orders, Checkout} from './Orders.jsx'
-import {AccountSummary, MatchingDishes} from './AccountExtras.jsx'
+import {Orders} from './Orders.jsx'
+import {AccountSummary} from './AccountExtras.jsx'
 import './style.css'
 import { Genie } from './Genie.jsx'
 import { FoodQuote } from './FoodQuote.jsx'
@@ -61,7 +61,8 @@ function App() {
   const directory = page === 'restaurants'
   const browse = !page || menu || directory
   const authPage = ['login','signup'].includes(page)
-  const privatePage = ['genie','profile','settings','cart','orders'].includes(page) || page.startsWith('orders/')
+  const orderPage = page==='cart' || page==='orders' || page.startsWith('orders/')
+  const privatePage = orderPage || ['genie','profile','settings'].includes(page)
   useEffect(()=>{
     if (!ready) return
     let destination
@@ -190,7 +191,7 @@ function App() {
       <div className="navPages">
         <a aria-current={page==='genie'?'page':undefined} href="/genie">Genie</a>
         <a aria-current={!page?'page':undefined} href="/">Discover</a><a aria-current={directory||menu?'page':undefined} href="/restaurants">Restaurants</a>
-        <a aria-current={page.startsWith('orders')?'page':undefined} href="/orders">Orders</a>
+        <a aria-current={orderPage?'page':undefined} href="/orders">Orders</a>
       </div>
       <button className="login" aria-label={user?'My account':'Log in'} onClick={()=>go(user?'profile':'login')} disabled={!ready}><UserRound/><span>{user?'Account':'Log in'}</span></button>
       <button className="basket" aria-label={'Cart, '+count+' items'} onClick={showCart}><ShoppingBag/><span>Cart</span><b>{count}</b></button>
@@ -198,22 +199,21 @@ function App() {
 
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
-      {!browse ? <div className={'accountScene '+(!user?'guestScene':'')}>
+      {!browse ? <div className={user && orderPage ? 'ordersScene' : 'accountScene '+(!user?'guestScene':'')}>
         {!ready ? <p role="status">Loading account…</p>
         : !user ? <div className="quoteAuth"><Auth key={page} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
           <FoodQuote key={page} page={page} poster/>
         </div>
         : page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
+        : orderPage ? <Orders key={user.id} page={page} cartProps={cartProps} count={count}
+            placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">
           <div className="accountRail">
-            <div className="accountLinks">{[['profile','My profile'],['settings','Food preferences'],['orders','Order history'],['cart','Cart']].map(([path,label])=>
+            <div className="accountLinks">{[['profile','My profile'],['settings','Food preferences']].map(([path,label])=>
               <a key={path} aria-current={page.split('/')[0]===path?'page':undefined} href={'/'+path}>{label}</a>)}</div>
-            <AccountSummary profile={profile} cart={cart}/>
+            <AccountSummary profile={profile}/>
           </div>
-          {page==='cart' ? <section className="accountPaper"><Cart {...cartProps}/><Checkout cart={cart} placed={id=>{reload();go('orders/'+id)}}/>
-            {cart && !cart.items.length && <MatchingDishes city={profile.city||city} profile={profile}/>}</section>
-          : page==='orders' || page.startsWith('orders/') ? <Orders key={page} id={page.split('/')[1]} emptySuggestions={<MatchingDishes city={profile.city||city} profile={profile}/>}/>
-          : ['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
+          {['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
           : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
         </div>}
       {user && ['profile','settings','cart','orders'].includes(page.split('/')[0]) &&

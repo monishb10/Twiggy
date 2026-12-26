@@ -1,9 +1,9 @@
 import React, {useEffect,useState} from 'react'
-import {ArrowRight, MapPin, ShoppingBag, Utensils} from 'lucide-react'
+import {ArrowRight, MapPin, Utensils} from 'lucide-react'
 import {api, clean, diets} from './ui.jsx'
 import {foodPhoto} from './photos.js'
 
-export function AccountSummary({profile,cart}) {
+export function AccountSummary({profile}) {
   return <section className="accountSummary" aria-label="Saved ordering details">
     <h2><Utensils/>Ordering details</h2>
     <dl><dt>Delivery city</dt><dd>{profile.city || 'Choose a city'}</dd>
@@ -11,7 +11,6 @@ export function AccountSummary({profile,cart}) {
       <dt>Allergens to avoid</dt><dd>{profile.allergens.length ? clean(profile.allergens.join(', ')) : 'None saved'}</dd>
       <dt>Cart budget</dt><dd>₹{profile.budget}</dd></dl>
     <a href="/profile"><MapPin/>Manage profile <ArrowRight/></a>
-    {cart?.items.length>0 && <a href="/cart"><ShoppingBag/>View cart · ₹{cart.total}<ArrowRight/></a>}
   </section>
 }
 

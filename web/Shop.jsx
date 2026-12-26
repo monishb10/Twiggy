@@ -95,15 +95,16 @@ export function Restaurant({r}) {
   </a>
 }
 
-export function Cart({shop, user, account, close}) {
+export function Cart({shop, user, account, close, standalone=false}) {
   const {cart, change, error, busy} = shop
   const remaining = cart && cart.budget-cart.total
   return <div className="cart">
-    <h2><ShoppingBag/>Your cart</h2>
+    {!standalone && <h2><ShoppingBag/>Your cart</h2>}
     {shop.loadError ? <p role="alert">{shop.loadError} <button className="link" onClick={shop.reload}>Retry</button></p>
     : user && !cart ? <p>Loading cart…</p>
     : !cart?.items.length ? <div className="empty">
       <EmptyBag/><h3>Your cart is empty</h3><p>Add a dish to see it here.</p>
+      {standalone && <a className="primary" href="/">Find dishes <ArrowRight/></a>}
       {!user && <button className="link" onClick={account}>Log in to view saved cart <ArrowRight/></button>}
       {close && <button className="primary" onClick={close}>Back to browsing</button>}
     </div> : <>
@@ -119,7 +120,7 @@ export function Cart({shop, user, account, close}) {
       {cart.warning && <p role="alert">{cart.warning}</p>}
     </>}
     {cart && <div className="budget"><div className="spread"><strong>₹{Math.abs(remaining)} {remaining<0?'over budget':'left'}</strong>
-      <button className="link" onClick={account}>Edit budget</button></div>
+      {!standalone && <button className="link" onClick={account}>Edit budget</button>}</div>
       <progress value={Math.min(cart.total,cart.budget)} max={cart.budget||1} aria-label="Budget used"/>
       <small>₹{cart.total} of ₹{cart.budget} budget</small></div>}
   </div>
