@@ -7,105 +7,86 @@ function loadGoogle() {
   if (!scriptReady) {
     scriptReady=new Promise((resolve,reject)=>{
       const script=document.createElement('script')
+      const fail=()=>{
+        clearTimeout(timer)
+        script.remove()
+        scriptReady=null
+        reject(new Error('Google is unavailable.'))
+      }
+      const timer=setTimeout(fail,15000)
       script.src='https://accounts.google.com/gsi/client'
       script.async=true
-      script.onload=()=>resolve(window.google.accounts.id)
-      script.onerror=()=>{script.remove();scriptReady=null;reject(new Error('Google is unavailable.'))}
+      script.onload=()=>{
+        clearTimeout(timer)
+        if (window.google?.accounts?.id) resolve(window.google.accounts.id)
+        else fail()
+      }
+      script.onerror=fail
       document.head.append(script)
     })
   }
   return scriptReady
 }
 
-export function GoogleSignIn({onLogin,busy,setBusy,linking,setLinking}) {
+export function GoogleSignIn({onLogin}) {
   const mount=useRef(null)
   const [stage,setStage]=useState('loading')
   const [error,setError]=useState('')
   const [attempt,setAttempt]=useState(0)
-  const [email,setEmail]=useState('')
-  const credential=useRef(null)
-  const callback=useRef(null)
-
-  function restart() {
-    credential.current=null
-    setEmail('')
-    setLinking(false)
-    setError('')
-    setStage('loading')
-    setAttempt(n=>n+1)
-  }
-
-  async function finish(token,password) {
-    if (busy || !token) return
-    setBusy(true)
-    setError('')
-    try {
-      const response=await fetch('/api/auth/google',{
-        method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({credential:token,...(password!==undefined?{link:true,password}:{})})
-      })
-      const result=await response.json()
-      if (response.status===409 && result.code==='LINK_PASSWORD') {
-        credential.current=token
-        setEmail(result.email)
-        setLinking(true)
-        return
-      }
-      if (!response.ok) {
-        if (result.code==='GOOGLE_RETRY') restart()
-        setError(result.error || 'Google sign-in failed. Please try again.')
-        return
-      }
-      credential.current=null
-      const user=await api('profile')
-      if (!user) throw new Error()
-      onLogin(user)
-    } catch {
-      setError('Could not finish signing in. Reload the page and try again.')
-    } finally {setBusy(false)}
-  }
-  callback.current=token=>{if (!linking) finish(token)}
+  const callback=useRef(onLogin)
+  callback.current=onLogin
 
   useEffect(()=>{
     let active=true
+    let submitting=false
+    function fail(message) {
+      if (!active) return
+      setError(message)
+      setStage('error')
+    }
+    async function finish({credential}) {
+      if (!active || submitting) return
+      submitting=true
+      setStage('busy')
+      try {
+        await api('auth/google','POST',{credential})
+        const user=await api('profile')
+        if (!user) return fail('Please allow cookies for Twiggy and try again.')
+        if (active) callback.current(user)
+      } catch (err) {
+        fail(err.status ? err.message : 'Could not reach Twiggy. Check your connection and try again.')
+      }
+    }
     async function setup() {
       const config=await api('auth/google')
       if (!active) return
-      if (!config.enabled) {setStage('disabled');return}
+      if (!config.enabled) return fail('Google sign-in is currently unavailable.')
       const google=await loadGoogle()
-      if (!active || !mount.current) return
+      if (!active) return
       google.initialize({
         client_id:config.clientId,nonce:config.nonce,auto_select:false,ux_mode:'popup',
-        callback:response=>{if (active) callback.current(response.credential)}
+        callback:finish
       })
       const box=mount.current
       box.replaceChildren()
       google.renderButton(box,{theme:'outline',size:'large',text:'continue_with',
-        shape:'rectangular',width:Math.min(400,box.clientWidth)})
+        shape:'pill',width:Math.min(400,box.clientWidth)})
       setStage('ready')
     }
-    setup().catch(()=>{if (active) setStage('unavailable')})
-    return ()=>{active=false;credential.current=null}
+    setup().catch(()=>fail('Could not load Google sign-in. Check your connection and try again.'))
+    return ()=>{active=false}
   },[attempt])
 
-  if (stage==='disabled') return null
   return <div className="googleEntry">
-    <div className="googleMount" ref={mount} hidden={linking || stage==='unavailable'}
-      inert={busy} aria-busy={busy}/>
-    {stage==='unavailable' && <p className="googleFallback">Google sign-in is unavailable.
-      <button className="link" type="button" onClick={restart}>Try again</button></p>}
-    {linking && <form className="stack" onSubmit={event=>{
-      event.preventDefault()
-      const input=event.currentTarget.elements.password
-      finish(credential.current,input.value)
-      input.value=''
-    }}>
-      <p>There’s already a Twiggy account for <strong>{email}</strong>. Confirm your password once to connect Google and keep your orders.</p>
-      <label>Twiggy password<input name="password" type="password" autoComplete="current-password" required autoFocus/></label>
-      <button className="primary" disabled={busy}>{busy?'Connecting…':'Connect Google and sign in'}</button>
-      <button className="link" type="button" disabled={busy} onClick={restart}>Back to sign in</button>
-    </form>}
-    {error && <p role="alert">{error}</p>}
-    {!linking && stage!=='unavailable' && <div className="authDivider">or use email</div>}
+    <div className="googleMount" ref={mount} hidden={stage==='error'} inert={stage==='busy'}/>
+    {stage==='loading' && <p role="status">Loading Google sign-in…</p>}
+    {stage==='busy' && <p role="status">Opening your account…</p>}
+    {stage==='error' && <>
+      <p role="alert">{error}</p>
+      <button className="link" type="button" onClick={()=>{
+        setStage('loading')
+        setAttempt(n=>n+1)
+      }}>Try again</button>
+    </>}
   </div>
 }

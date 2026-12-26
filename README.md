@@ -209,16 +209,15 @@ while the MCP default remains increment. Swap validates the combined cart
 before writing. After an uncertain write, Genie reads the cart again.
 
 Run from web with the local server started on the indicated port.
-The conversation test creates website accounts and simulated orders.
+The conversation test creates isolated synthetic accounts and simulated orders.
 
 ```powershell
 node gemini.test.mjs
-node genie.test.mjs http://127.0.0.1:4182
+node genie.test.mjs
 ```
 
 The first test uses Google SDK response fixtures only. The second uses
-the running chat and MCP servers. It uses the hosted model only if the
-server key is configured. Each final NDJSON event includes turn.ms,
+an isolated chat and MCP server with an in-memory database and synthetic signed-in users. It uses the hosted model only if GEMINI_API_KEY is set in the process environment. Each final NDJSON event includes turn.ms,
 turn.toolCount, turn.trace (name, ms, ok) and turn.usage by provider phase.
 Sum the reported total per phase. Missing usage is unknown, never an
 estimated token count. Server latency includes authentication and tools.
@@ -298,9 +297,7 @@ handler as the deployed API.
 - `GET /api/restaurants/R001/menu` returns `{ restaurant, dishes }`.
   Unknown restaurant IDs return 404. Each dish keeps its official ID.
 
-The home page searches the city via `GET /api/discover` for guests and
-`GET /api/search` for signed-in customers. The guest endpoint reads only
-catalogue data. Results alternate among matching restaurants. Use
+The website requires Google sign-in and searches via `GET /api/search`. The public `GET /api/discover` endpoint reads only catalogue data. Results alternate among matching restaurants. Use
 `/restaurants` for the directory or `/restaurants/R001` to open a menu directly.
 The menu requests `?eta=1` for optional city estimates.
 The handler finds the restaurant
@@ -309,16 +306,17 @@ key, so two dishes with the same name stay separate.
 
 ## Accounts and food profiles
 
-Open **Log in** and choose **Create account**. Open **Account** to edit your
-profile after signing in. Passport checks
-passwords using bcrypt. Local development uses disk-backed PGlite in
+Choose **Continue with Google** to create or reopen an account. The normal
+entry opens My profile. Links to Genie, orders, cart, settings and restaurants
+resume after sign-in. The session lasts seven days or until logout.
+Local development uses disk-backed PGlite in
 `web/.local-db`. Run only one local server using that directory at a time.
 Production requires a PostgreSQL connection in the server environment variable
 `DATABASE_URL`. Tables are created on first use. Keep database files and
 environment files out of version control.
 
-- POST JSON with email and password to `/api/auth/signup` or `/api/auth/login`.
-  The browser receives an HttpOnly cookie. POST `/api/auth/logout` to revoke it.
+- POST `/api/auth/logout` revokes the HttpOnly session cookie. The previous
+  password routes return HTTP 410. Opening `/signup` shows Google sign-in.
 - POST to `/api/eval/token` with Content-Type application/json and this example body.
 
 ```json
@@ -335,7 +333,7 @@ above. Each run creates synthetic database records.
 
 ### Continue with Google
 
-Password login and evaluation tokens work without Google configuration. The button appears on login, signup and the guest cart sign-in dialog when a web client ID is configured.
+Configure the client before deploying. Without it the website displays a retry message. The contest bearer endpoint and MCP remain available independently. The evaluator and Genie regression tests seed fresh users only inside their private in-memory database. They do not contact Google for sign-in or add a test login route.
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), choose the Twiggy project. Complete Branding and Audience if requested. If the app is in testing, include the accounts you plan to use as test users.
 2. Create or select an OAuth client with application type **Web application**. Register each of these as a separate **Authorized JavaScript origin**, with no path or trailing slash.
@@ -344,7 +342,9 @@ Password login and evaluation tokens work without Google configuration. The butt
    - `http://localhost:4183`
 3. Put `GOOGLE_CLIENT_ID=your-web-client-id.apps.googleusercontent.com` in `web/.env.local` using the full client ID from Google. Set the same variable in Vercel Production, then redeploy. The popup callback needs no client secret or redirect URI. Keep the Gemini key separate.
 4. From `web`, run `npm ci`, then `npm run dev -- --host localhost --port 4183 --strictPort`. Use `http://localhost:4183/login`. A different port or hostname needs its own registered origin. For Vercel previews register the exact preview origin if needed.
-5. Try a new Google account. Save contact details in Account, sign out and sign back in. Check that the same details appear. For an existing email account, confirm its Twiggy password once to link Google. Verify both sign-in methods reach the same orders and cart.
+5. Try a new Google account. Save contact details in Account, sign out and sign back in. Check that the same details appear. For a legacy Gmail or Google Workspace account, use the exact original address and check the saved orders and cart.
+
+The first deployment requires one fresh Google sign-in for all browser sessions. An existing Google subject takes priority. A verified Gmail address or verified Workspace address matching the hosted domain can claim an unlinked record with that exact email. A conflicting subject or third-party email collision is refused. These users need separate ownership verification for recovery. Existing records stay intact. Password hashes are unused. Protect older deployments that still accept passwords and share the database.
 
 The browser receives a public client ID and nonce from GET `/api/auth/google`. The Google-hosted button returns an ID token to a JavaScript callback. POST `/api/auth/google` requires a same-origin request with the browser challenge cookie and JSON credential. The server checks the Google signature, issuer, audience, expiry, verified email and nonce. It consumes the challenge once before creating a session. The Google subject binds the account. The registered email is retained on repeat logins. Opening several login tabs or waiting over ten minutes can expire a challenge. Reload the login page to start again.
 

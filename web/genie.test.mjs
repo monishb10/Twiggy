@@ -1,15 +1,12 @@
 import assert from 'node:assert/strict'
-import {randomUUID} from 'node:crypto'
+import {localCommerce} from './evals/local.mjs'
 import {dishes,restaurants} from './server/catalogue.js'
 
-const base=process.argv[2]||'http://127.0.0.1:4196'
+const {base,server,testCookie}=await localCommerce()
 const metrics=[]
 async function customer(budget=300) {
   const headers={'Content-Type':'application/json'}
-  const signup=await fetch(base+'/api/auth/signup',{method:'POST',headers,
-    body:JSON.stringify({email:randomUUID()+'@example.invalid',password:randomUUID()})})
-  assert.ok(signup.ok,'Signup returned '+signup.status)
-  headers.Cookie=signup.headers.get('set-cookie').split(';')[0]
+  headers.Cookie=await testCookie()
   async function api(path,body,method=body?'POST':'GET') {
     const response=await fetch(base+'/api/'+path,{headers,method,body:JSON.stringify(body)})
     assert.ok(response.ok,path+' returned '+response.status)
@@ -38,6 +35,7 @@ async function customer(budget=300) {
   return {api,say,version:()=>version,headers}
 }
 
+try {
 assert.equal((await fetch(base+'/api/genie')).status,401)
 const a=await customer()
 const greeting='Hi! How can I help with your food order today?'
@@ -205,3 +203,4 @@ await c.api('cart',unsafe,'DELETE')
 console.log('PASS combined exclusions, direct add, shared cart warning, preview, stale approval, reset and saved profile')
 console.log({turns:metrics.length,tools:metrics.reduce((s,t)=>s+t.calls,0),
   latencyMs:metrics.reduce((s,t)=>s+t.ms,0),providerUsage:metrics.flatMap(t=>Object.values(t.usage))})
+} finally {server.close()}

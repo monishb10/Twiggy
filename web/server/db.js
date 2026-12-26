@@ -25,6 +25,8 @@ async function connect() {
     digest text PRIMARY KEY, user_id uuid NOT NULL REFERENCES food_users(id),
     expires_at timestamptz NOT NULL
   )`)
+  // Pre-migration sessions cannot prove which login method issued them.
+  await db.query("ALTER TABLE food_sessions ADD COLUMN IF NOT EXISTS google_session boolean NOT NULL DEFAULT false")
   await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS cart jsonb NOT NULL DEFAULT '{}'::jsonb")
   await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS cart_revision bigint NOT NULL DEFAULT 0")
   await db.query("ALTER TABLE food_users ADD COLUMN IF NOT EXISTS checkout jsonb")

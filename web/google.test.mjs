@@ -17,7 +17,8 @@ const original=OAuth2Client.prototype.getFederatedSignonCertsAsync
 OAuth2Client.prototype.getFederatedSignonCertsAsync=async()=>({certs})
 const clientId='123456-twiggy-fixture.apps.googleusercontent.com'
 const email='demo@example.invalid'
-const password=randomUUID()
+const {one}=await import('./server/db.js')
+const {issueToken}=await import('./server/auth.js')
 const options={googleClientId:''}
 const server=createServer((req,res)=>req.url==='/api/cart'?cart(req,res):identity(req,res,options))
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
@@ -69,7 +70,7 @@ try {
   assert.equal(first.google_sub,undefined)
   assert.equal(first.profile.budget,300)
   await call('auth/google',{credential},a.cookie,401)
-  await call('auth/login',{email,password},'',401)
+  for (const method of ['signup','login']) await call('auth/'+method,{email,password:randomUUID()},'',410)
   await call('profile',{contact:{name:'Asha',mobile:'invalid'}},cookie,400,'PATCH')
   await call('profile',{contact:{name:'Asha',mobile:'',id:'another'}},cookie,400,'PATCH')
   await call('profile',{contact:{name:'Asha',mobile:'98765 43210'}},cookie,200,'PATCH')
@@ -89,25 +90,32 @@ try {
   await call('auth/google',{credential:token(c,{sub:'fixture-2'})},c.cookie,409)
   console.log('PASS Google signup, nonce replay rejection, logout, return, contact edits and subject isolation')
 
-  const localEmail='local@example.invalid'
-  const local=await call('auth/signup',{email:localEmail,password})
-  await call('profile',{city:'Bengaluru',budget:450},local.cookie,200,'PATCH')
-  await call('cart',{dish_id:'D0005'},local.cookie)
-  const before=await profile(local.cookie)
-  const d=await start()
-  const link={credential:token(d,{sub:'fixture-local',email:localEmail})}
-  assert.equal((await call('auth/google',link,d.cookie,409)).value.code,'LINK_PASSWORD')
-  await call('auth/google',{...link,link:true,password:'incorrect'},d.cookie,401)
-  assert.equal((await profile(local.cookie)).google_linked,false)
-  const linked=await call('auth/google',{...link,link:true,password},d.cookie)
-  const after=await profile(linked.cookie)
-  assert.equal(after.id,before.id)
-  assert.equal(after.google_linked,true)
-  assert.deepEqual(after.profile,before.profile)
-  assert.equal((await call('cart',undefined,linked.cookie)).value.total,286)
-  const localAgain=await call('auth/login',{email:localEmail,password})
-  assert.equal((await profile(localAgain.cookie)).id,before.id)
-  console.log('PASS password-confirmed linking, same account, saved cart and password sign-in')
+  const legacy={city:'Bengaluru',address:'Saved address',diet:'veg',allergens:[],budget:450}
+  for (const [address,hd] of [['local@gmail.com',undefined],['older@example.invalid','example.invalid']]) {
+    const id=randomUUID()
+    await one('INSERT INTO food_users(id,email,password_hash,profile,cart) VALUES ($1,$2,$3,$4,$5)',
+      [id,address,'old-hash',JSON.stringify(legacy),JSON.stringify({D0005:1})])
+    const oldCookie='twiggy_session='+await issueToken(id)
+    await call('profile',undefined,oldCookie,401)
+    const d=await start()
+    const subject={sub:'fixture-'+id,email:address}
+    if (hd) {
+      await call('auth/google',{credential:token(d,subject)},d.cookie,409)
+      await call('auth/google',{credential:token(d,{...subject,hd:'unrelated.invalid'})},d.cookie,409)
+    }
+    const link={credential:token(d,{...subject,hd})}
+    await call('auth/google',{...link,link:true,password:'old'},d.cookie,400)
+    const linked=await call('auth/google',link,d.cookie)
+    const after=await profile(linked.cookie)
+    assert.equal(after.id,id)
+    assert.equal(after.google_linked,true)
+    assert.deepEqual(after.profile,legacy)
+    assert.equal((await call('cart',undefined,linked.cookie)).value.total,286)
+    await call('profile',undefined,oldCookie,401)
+    await one("UPDATE food_sessions SET expires_at=now()-interval '1 minute' WHERE user_id=$1",[id])
+    await call('profile',undefined,linked.cookie,401)
+  }
+  console.log('PASS Gmail and hosted migrations, saved cart, old sessions, expiry and external conflicts')
 } finally {
   OAuth2Client.prototype.getFederatedSignonCertsAsync=original
   server.close()

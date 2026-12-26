@@ -1,6 +1,6 @@
 // Run from web via npm run eval. All synthetic accounts live in this process.
-import {createServer} from 'node:http'
-import {randomUUID} from 'node:crypto'
+import {localCommerce} from './local.mjs'
+import {restaurants,dishes} from '../server/catalogue.js'
 import {readFileSync, writeFileSync} from 'node:fs'
 import {performance} from 'node:perf_hooks'
 import {isDeepStrictEqual, parseArgs} from 'node:util'
@@ -9,13 +9,6 @@ import {judge} from './score.mjs'
 const {values} = parseArgs({options:{gemini:{type:'boolean'},out:{type:'string'},ids:{type:'string'},'interval-ms':{type:'string'}}})
 if (values.gemini && !process.env.GEMINI_API_KEY) throw Error('Set GEMINI_API_KEY to run with --gemini.')
 if (!values.gemini) delete process.env.GEMINI_API_KEY
-delete process.env.DATABASE_URL
-delete process.env.VERCEL
-process.env.TWIGGY_LOCAL_DB = 'memory://'
-const [{default:genie},{default:mcp},{default:identity},{default:cart},{default:orders},{restaurants,dishes}] = await Promise.all([
-  import('../api/genie.js'),import('../api/mcp.js'),import('../server/identity.js'),import('../api/cart.js'),
-  import('../api/orders.js'),import('../server/catalogue.js')
-])
 const intents = JSON.parse(readFileSync('../twiggy_genie_v1/intents.json','utf8'))
 if (new Set(intents.map(i=>i.id)).size !== intents.length || intents.length < 25)
   throw Error('Expected at least 25 distinct official IDs.')
@@ -28,15 +21,7 @@ if (requestedIds && requestedIds.some(id=>!intents.some(i=>i.id===id)))
 const selected = requestedIds ? intents.filter(i=>requestedIds.includes(i.id)) : intents
 let nextTurnAt = 0
 const catalogue = {restaurants,dishes,places:new Map(restaurants.map(r=>[r.id,r])),menu:new Map(dishes.map(d=>[d.id,d]))}
-const server = createServer((req,res)=>{
-  if (req.url === '/mcp') return mcp(req,res)
-  if (req.url === '/api/genie') return genie(req,res,{endpoint:base+'/mcp'})
-  if (req.url === '/api/cart') return cart(req,res)
-  if (req.url === '/api/orders') return orders(req,res)
-  return identity(req,res)
-})
-await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve))
-const base = 'http://127.0.0.1:'+server.address().port
+const {server,base,testCookie}=await localCommerce()
 const results = []
 const round = x => Math.round(x*100)/100
 
@@ -76,8 +61,7 @@ async function run(sample) {
     return {turn,history}
   }
   try {
-    const signup = await request('auth/signup','POST',{email:randomUUID()+'@example.invalid',password:randomUUID()})
-    headers.Cookie=signup.headers.get('set-cookie').split(';')[0]
+    headers.Cookie=await testCookie()
     await request('profile','PUT',profile)
     const {turn} = await say(sample.text)
     check.first(turn)

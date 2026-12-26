@@ -1,6 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { OAuth2Client } from 'google-auth-library'
-import bcrypt from 'bcryptjs'
 import { issueToken, setCookie } from './auth.js'
 import { one } from './db.js'
 
@@ -36,7 +35,7 @@ export async function googleLogin(req,res,send,body,defaults,configuredId) {
   const secret=/(?:^|;\s*)twiggy_google=(\d{10}\.[a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie||'')?.[1]
   const age=now-Number(secret?.split('.')[0])
   if (!secret || age<0 || age>=maxAge) return send(401,expired)
-  if (typeof body.credential!=='string' || !body.credential || body.credential.length>8192)
+  if (Object.keys(body).length!==1 || typeof body.credential!=='string' || !body.credential || body.credential.length>8192)
     return send(400,{error:'A Google credential is required.'})
 
   let claims
@@ -45,7 +44,7 @@ export async function googleLogin(req,res,send,body,defaults,configuredId) {
     claims=ticket.getPayload()
   } catch {
     // Library errors can include the credential. Never log or reflect them.
-    return send(401,{error:'Could not verify Google sign-in. Try again or use email.',code:'GOOGLE_RETRY'})
+    return send(401,{error:'Could not verify Google sign-in. Please try again.',code:'GOOGLE_RETRY'})
   }
   const nonce=digest(secret)
   const email=typeof claims?.email==='string'?claims.email.trim().toLowerCase():''
@@ -56,20 +55,19 @@ export async function googleLogin(req,res,send,body,defaults,configuredId) {
     return send(401,{error:'Choose a Google account with a verified email address.'})
 
   const name=typeof claims.name==='string'?claims.name.trim().slice(0,80)||null:null
-  // Only Google's stable subject can sign in directly. An email match alone
-  // must never grant access to a password account's cart or orders.
+  // Use the stable Google subject on every return. Only migrate an unlinked
+  // legacy account when Google controls the exact verified mailbox.
   let user=await one('SELECT id FROM food_users WHERE google_sub=$1',[claims.sub])
   let existing
   if (!user) {
-    existing=await one('SELECT id,password_hash,google_sub FROM food_users WHERE email=$1',[email])
+    existing=await one('SELECT id, google_sub FROM food_users WHERE email=$1',[email])
     if (existing) {
-      if (existing.google_sub || !existing.password_hash)
+      if (existing.google_sub!==null)
         return send(409,{error:'Use the Google account already connected to this email.'})
-      if (body.link!==true)
-        return send(409,{code:'LINK_PASSWORD',email,error:'Confirm your Twiggy password to connect Google.'})
-      if (typeof body.password!=='string' || Buffer.byteLength(body.password)>72 ||
-          !await bcrypt.compare(body.password,existing.password_hash))
-        return send(401,{error:'Incorrect Twiggy password.'})
+      const hosted=email.endsWith('@gmail.com') ||
+        (typeof claims.hd==='string' && claims.hd.toLowerCase()===email.split('@')[1])
+      if (!hosted)
+        return send(409,{error:'This email belongs to an older Twiggy account. We could not verify ownership with Google. Choose a different Google account.'})
     }
   }
 
@@ -81,15 +79,16 @@ export async function googleLogin(req,res,send,body,defaults,configuredId) {
     ON CONFLICT DO NOTHING RETURNING nonce`,[nonce,claims.exp])
   if (!used) return send(401,expired)
   if (!user && existing) {
-    user=await one(`UPDATE food_users SET google_sub=$1,display_name=COALESCE(display_name,$2)
-      WHERE id=$3 AND google_sub IS NULL AND password_hash=$4 RETURNING id`,
-      [claims.sub,name,existing.id,existing.password_hash])
+    user=await one(`UPDATE food_users SET google_sub=$1,display_name=COALESCE(display_name,$2),
+      checkout=NULL, genie=genie-'pending'
+      WHERE id=$3 AND google_sub IS NULL AND email=$4 RETURNING id`,
+      [claims.sub,name,existing.id,email])
   } else if (!user) {
     user=await one(`INSERT INTO food_users(id,email,profile,google_sub,display_name)
       VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING RETURNING id`,
       [randomUUID(),email,JSON.stringify(defaults),claims.sub,name])
   }
   if (!user) return send(409,{error:'Account changed. Please sign in again.',code:'GOOGLE_RETRY'})
-  setCookie(res,await issueToken(user.id))
+  setCookie(res,await issueToken(user.id,{googleSession:true}))
   return send(200,{ok:true})
 }

@@ -137,8 +137,6 @@ dialog::backdrop{background:#25190f69;backdrop-filter:blur(3px)}
 .panel{position:relative;padding:34px}
 .panel>h2,.panel>.cart h2{padding-right:40px}
 .panel>p{margin:10px 0 22px;font-size:15px}
-.auth .panel{background:linear-gradient(#fff2e4,white 40%);padding-top:42px}
-.auth h2{margin-top:19px;font-size:30px}
 .icon{height:36px;width:36px;border-radius:50%;color:var(--muted)}
 .icon:hover{background:#f6ede6}
 .close{position:absolute;right:18px;top:20px;background:#f8f5f1}
@@ -150,12 +148,10 @@ fieldset{min-width:0;border:none;padding:0}
 .stack label,legend{display:grid;font-size:14px;font-weight:700;gap:6px}
 legend{padding:0;margin-bottom:9px}
 .stack input,.stack select,.stack textarea{display:block;width:100%;min-width:0;border:1px solid #d5cbc4;background:#fff;padding:12px 14px;border-radius:10px;font-size:16px;font-weight:450}
-.select,.password{position:relative}
+.select{position:relative}
 .select select{appearance:none;padding-right:36px;cursor:pointer}
-.select svg,.password button{position:absolute;top:50%;transform:translateY(-50%);right:13px}
+.select svg{position:absolute;top:50%;transform:translateY(-50%);right:13px}
 .select svg{pointer-events:none}
-.password button{right:7px}
-.password input{padding-right:46px}
 .stack .chip{text-transform:capitalize}
 .panel>.back{margin:14px auto 0}
 @media(max-width:1160px){
@@ -222,7 +218,6 @@ legend{padding:0;margin-bottom:9px}
   .menuHead h1{font-size:26px}
   .panel{padding:28px 20px calc(28px + env(safe-area-inset-bottom))}
   .drawer{border-radius:0}
-  .auth h2{font-size:26px}
   .mobileCart{font-size:15px;padding:0 14px}
   .saved{font-size:13px;gap:4px}
   .chip,.add,.steps{min-height:44px}
@@ -263,10 +258,6 @@ legend{padding:0;margin-bottom:9px}
 .history .empty{padding:24px}
 @media(max-width:900px){.directoryLayout .grid{grid-template-columns:repeat(3,minmax(0,1fr))}.navPages{gap:12px}.shell nav,nav.shell{gap:14px}}
 @media(max-width:700px){nav.shell{height:auto;min-height:64px;flex-wrap:wrap;padding:10px 0 0;gap:10px}.navPages{order:5;width:100%;margin:0;border-top:1px solid var(--edge);justify-content:space-around;padding:8px 0;font-size:14px}.login{margin-left:auto}.directoryLayout .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}.directoryLayout .restaurant{font-size:13px}.restaurant h3{font-size:16px}.pageZone{display:block}.heroFood{width:28%;opacity:.45}.hero .intro{position:relative;z-index:1}.orderRow{gap:8px}.orderRow img{width:44px;height:44px}}
-.accountPaper.authPage{background:linear-gradient(90deg,#fffaf5 60%,transparent),url('/food/aloo-paratha.webp') right top/42% auto no-repeat,#fffaf5}
-.authPage .stack,.authPage>p{max-width:440px}
-@media(min-width:800px){.authPage .stack,.authPage>p{max-width:63%}}
-@media(max-width:700px){.accountPaper.authPage{background:linear-gradient(135deg,#fff2e2,white 55%)}}
 
 /* A shared photo backdrop; inputs and reading surfaces stay opaque. */
 body{min-height:100vh;background-color:#292929;background-image:linear-gradient(rgb(0 0 0 / 48%),rgb(0 0 0 / 48%)),url('/account-table.webp');background-position:center;background-size:cover;background-attachment:fixed}
@@ -286,9 +277,6 @@ body:has(.accountScene)>#root>header{background:white}
 .googleEntry{margin:18px 0;min-width:0;overflow-wrap:anywhere}
 .googleMount:not([hidden]){display:flex;justify-content:center;min-height:40px}
 .googleMount[inert]{opacity:.55}
-.authDivider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px;margin-top:16px}
-.authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--edge)}
-.googleFallback{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .accountSummary{background:#fffdf9;border-radius:18px;padding:20px}
 .accountSummary h2,.picks h2,.profileForms h2{font-size:19px}
 .accountSummary dl{margin:16px 0}
@@ -309,9 +297,6 @@ body:has(.accountScene)>#root>header{background:white}
 .picks img{width:100%;height:96px;border-radius:8px;object-fit:cover}
 .picks span,.picks small{display:block}
 .picks b{margin-top:auto}
-.guestScene{display:grid;align-items:start;justify-items:center;padding-top:clamp(16px,5vh,70px)}
-.guestScene .authPage{width:min(100%,520px);background:white}
-.guestScene .authPage .stack,.guestScene .authPage>p{max-width:none}
 @media(max-width:960px){.profileForms{grid-template-columns:1fr;gap:0}}
 @media(max-width:700px){.workspaceGrid{display:flex;flex-direction:column;gap:12px}.accountRail{display:contents}.profileContact{order:0;width:100%}.workspaceGrid>.accountPaper{order:1;width:100%}.accountSummary{order:2;width:100%}.accountSummary dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.picks>div:last-child{grid-template-columns:1fr}.picks>div:last-child>a{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center}.picks img{height:54px}.picks b{margin:auto 0}.accountScene{padding-top:0}}
 
@@ -320,3 +305,22 @@ body:has(.accountScene)>#root>header{background:white}
 .browsePaper .directoryControls{margin-bottom:0}
 .results>h2{width:fit-content;max-width:100%}
 @media(max-width:700px){.browsePaper .hero{margin:-6px;border-radius:20px}.browsePaper .tabs{margin-top:12px}}
+
+/* Keep the site navigation out of the sign-in screen. */
+main.guestScene{min-height:100svh;display:grid;place-items:center;align-content:center;gap:16px;padding-block:32px}
+.guestScene .quoteAuth{align-items:stretch;grid-template-columns:minmax(0,1fr) 288px;width:min(100%,828px)}
+.guestScene .authPage{
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  min-width:0;text-align:center;background:#fff;border-radius:24px;padding:clamp(22px,4vw,48px);
+}
+.guestScene .brand{margin-bottom:36px}
+.authPage h1{font-size:clamp(26px,3.3vw,39px);margin-bottom:12px}
+.authPage>p{max-width:34ch}
+.authPage small{max-width:35ch}
+.authPage .googleEntry{width:100%;margin:30px auto 20px}
+.authPage .googleEntry button{margin:10px auto}
+@media(max-width:850px){
+  .guestScene .quoteAuth{grid-template-columns:minmax(0,1fr);width:min(100%,500px)}
+  .guestScene .brand{margin-bottom:22px}
+  .guestScene .authPage{padding-block:36px}
+}

@@ -25,7 +25,7 @@ flowchart TD
 
 ## Identity and tools
 
-Customers can sign in with a password through Passport and bcrypt or use Google Identity Services when configured. Both issue a Twiggy HttpOnly session cookie. A Google login verifies the ID token on the server and binds it to a short-lived browser challenge. The unique Google subject identifies the customer. A matching email on a password account requires explicit password confirmation before linking. Display names and optional customer-entered mobile numbers stay in dedicated account columns outside the food profile.
+The website uses Google Identity Services for sign-up and returning users. The server issues a seven-day HttpOnly cookie. Only sessions marked google_session on a Google-linked account authenticate by cookie. Evaluation identities require a bearer token. A Google login verifies the ID token on the server and binds it to a short-lived browser challenge. The unique Google subject identifies the customer. Legacy migration requires an exact match to a verified Gmail or Google-hosted domain email and a previously unlinked record. The migration invalidates pending approvals. A third-party email collision never links automatically. Display names and optional customer-entered mobile numbers stay in dedicated account columns outside the food profile.
 
 The chat handler validates this session and forwards the credential to the fixed MCP endpoint as a bearer token. External clients obtain a separate test identity from `POST /api/eval/token`. Private operations use the authenticated user ID. The model receives no session token or confirmation ID from the checkout state.
 

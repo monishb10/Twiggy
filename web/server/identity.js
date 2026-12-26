@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import bcrypt from 'bcryptjs'
 import { one } from './db.js'
 import { googleLogin } from './google.js'
-import { login, authenticate, issueToken, setCookie } from './auth.js'
+import { authenticate, issueToken, setCookie } from './auth.js'
 
 const empty = { city: '', address: '', diet: 'veg', allergens: [], budget: 300 }
 
@@ -51,6 +50,8 @@ export default async function identity(req, res, options={}) {
   const method = req.method
   const invalid = () => send(400, { error: 'Check your profile fields.' })
   try {
+    if (path === '/api/auth/signup' || path === '/api/auth/login')
+      return send(410, { error: 'Use Continue with Google to sign in.' })
     const google = path === '/api/auth/google'
     const isProfile = path === '/api/profile'
     if (isProfile ? !['GET','PUT','PATCH'].includes(method) : method !== 'POST' && !(google && method==='GET'))
@@ -114,24 +115,7 @@ export default async function identity(req, res, options={}) {
         [JSON.stringify(data), id]))
     }
 
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    const password = body.password
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 ||
-        typeof password !== 'string' || password.length < 10 || Buffer.byteLength(password) > 72)
-      return send(400, { error: 'Use a valid email and a password of 10–72 bytes.' })
-    let user
-    if (path === '/api/auth/signup') {
-      user = await one(`INSERT INTO food_users(id,email,password_hash,profile)
-        VALUES ($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id`,
-        [randomUUID(), email, await bcrypt.hash(password, 12), JSON.stringify(empty)])
-      if (!user) return send(409, { error: 'Email unavailable. Try logging in.' })
-    } else if (path === '/api/auth/login') {
-      req.body = { email, password }
-      user = await login(req, res)
-      if (!user) return send(401, { error: 'Incorrect email or password.' })
-    } else return send(404, { error: 'Unknown route' })
-    setCookie(res, await issueToken(user.id))
-    return send(200, { ok: true })
+    return send(404, { error: 'Unknown route' })
   } catch (error) {
     console.error('Identity request failed', error.name, error.code)
     return send(503, { error: 'Account service unavailable. Try again later.' })

@@ -1,32 +1,12 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { Passport } from 'passport'
-import { Strategy } from 'passport-local'
-import bcrypt from 'bcryptjs'
 import { one } from './db.js'
-
-const passport = new Passport()
-passport.use(new Strategy({ usernameField: 'email' }, async (email, password, done) => {
-  try {
-    const user = await one('SELECT id, password_hash FROM food_users WHERE email=$1', [email])
-    const valid = user?.password_hash && await bcrypt.compare(password, user.password_hash)
-    done(null, valid ? user : false)
-  } catch (error) { done(error) }
-}))
-
-export function login(req, res) {
-  return new Promise((resolve, reject) => {
-    passport.authenticate('local', { session: false }, (err, user) =>
-      err ? reject(err) : resolve(user)
-    )(req, res, reject)
-  })
-}
 
 const digest = value => createHash('sha256').update(value).digest('hex')
 
-export async function issueToken(userId) {
+export async function issueToken(userId, {googleSession=false}={}) {
   const token = randomBytes(32).toString('hex')
-  await one(`INSERT INTO food_sessions VALUES ($1, $2, now() + interval '7 days')`,
-    [digest(token), userId])
+  await one(`INSERT INTO food_sessions(digest,user_id,expires_at,google_session) VALUES ($1, $2, now() + interval '7 days', $3)`,
+    [digest(token), userId, googleSession])
   return token
 }
 
@@ -36,8 +16,11 @@ export async function authenticate(req) {
     ? /^Bearer ([a-f0-9]{64})$/i.exec(auth)?.[1]
     : /(?:^|;\s*)twiggy_session=([a-f0-9]{64})(?:;|$)/.exec(req.headers.cookie || '')?.[1]
   if (!token) return null
-  return one(`SELECT user_id, digest FROM food_sessions
-    WHERE digest=$1 AND expires_at > now()`, [digest(token)])
+  return one(`SELECT user_id, digest FROM food_sessions s
+    JOIN food_users u ON u.id=s.user_id
+    WHERE digest=$1 AND expires_at > now()
+      AND ((s.google_session AND u.google_sub IS NOT NULL)
+        OR ($2 AND u.email IS NULL AND u.google_sub IS NULL))`, [digest(token), auth!==undefined])
 }
 
 export function setCookie(res, token) {

@@ -1,51 +1,17 @@
 import React, { useState } from 'react'
-import { ArrowLeft, CheckCircle2, MapPin, Leaf, LogOut, Eye, EyeOff } from 'lucide-react'
-import { api, Panel, cities, options, diets, Select, Allergens } from './ui.jsx'
+import { CheckCircle2, MapPin, Leaf, LogOut } from 'lucide-react'
+import { api, cities, options, diets, Select, Allergens } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 import { GoogleSignIn } from './GoogleSignIn.jsx'
 
-export function Auth({ close, onLogin, pending, page }) {
-  const [linking,setLinking]=useState(false)
-  const [signup, setSignup] = useState(page === 'signup')
-  const [busy,setBusy] = useState(false)
-  const [error,setError] = useState('')
-  const [show,setShow] = useState(false)
-  async function submit(e) {
-    e.preventDefault()
-    const data = Object.fromEntries(new FormData(e.currentTarget))
-    setBusy(true)
-    setError('')
-    try {
-      await api('auth/' + (signup ? 'signup' : 'login'),'POST',data)
-      const user = await api('profile')
-      if (!user) throw new Error('Session unavailable. Please log in again.')
-      onLogin(user)
-    } catch (err) { setError(err.message) }
-    finally { setBusy(false) }
-  }
-  const Frame = page ? 'section' : Panel
-  return <Frame title={signup ? 'Sign up' : 'Log in'} {...(page ? {className:"accountPaper authPage"} : {close,type:"auth"})}>
-    <Mark/>
-    <h2>{linking ? 'Connect Google' : signup ? 'Create your account' : 'Welcome back'}</h2>
-    {!linking && <p>{pending ? 'Return to ' + pending.name + ' after signing in.' : 'Save your food preferences and pick up your cart on any device.'}</p>}
-    <GoogleSignIn busy={busy} setBusy={setBusy} onLogin={onLogin} linking={linking} setLinking={setLinking}/>
-    {!linking && <form className="stack" onSubmit={submit}>
-      <label>Email address<input type="email" name="email" autoComplete="username" required placeholder="you@example.com"/></label>
-      <label>Password<span className="password">
-        <input type={show ? 'text' : 'password'} name="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength="10" required placeholder="At least 10 characters"/>
-        <button type="button" className="icon" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(!show)}>{show?<EyeOff/>:<Eye/>}</button>
-      </span></label>
-      {signup && <small>New profiles start with vegetarian food and a ₹300 budget. Change either in Account.</small>}
-      {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>{busy?'Please wait…':signup?'Sign up':'Log in'}</button>
-      <button type="button" className="link" disabled={busy} onClick={()=>{if(page) {
-          const target=signup?'/login':'/signup'
-          const origin=new URLSearchParams(location.search).get('return') || (['login','signup'].includes(page)?'':location.pathname)
-          location.href=target+(origin?'?return='+encodeURIComponent(origin):'')
-        } else setSignup(!signup);setError('')}}>{signup?'Already registered? Log in':'New here? Create account'}</button>
-      <button className="back" type="button" onClick={close}><ArrowLeft/>Back to browsing</button>
-    </form>}
-  </Frame>
+export function Auth({onLogin}) {
+  return <section className="accountPaper authPage">
+    <div className="brand"><Mark/><span>Twiggy <em>Genie</em></span></div>
+    <h1>Welcome to Twiggy<span>.</span></h1>
+    <p>Sign in to find your next meal, see your orders and pick up where you left off.</p>
+    <GoogleSignIn onLogin={onLogin}/>
+    <small>New here? Your first sign-in creates your account.</small>
+  </section>
 }
 
 export function Account({ profile, onSave, logout, email }) {

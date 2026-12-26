@@ -105,7 +105,6 @@ export function Cart({shop, user, account, close, standalone=false}) {
     : !cart?.items.length ? <div className="empty">
       <EmptyBag/><h3>Your cart is empty</h3><p>Add a dish to see it here.</p>
       {standalone && <a className="primary" href="/">Find dishes <ArrowRight/></a>}
-      {!user && <button className="link" onClick={account}>Log in to view saved cart <ArrowRight/></button>}
       {close && <button className="primary" onClick={close}>Back to browsing</button>}
     </div> : <>
       {cart.items.map(item=><div className="line" key={item.id}>

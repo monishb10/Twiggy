@@ -4,7 +4,7 @@ import { MapPin, UserRound, ShoppingBag, Search, ArrowLeft, ArrowRight, ChevronD
 import { Account, Auth } from './Account.jsx'
 import { ContactCard } from './ContactCard.jsx'
 import { Filters, Restaurant, Dish, Cart } from './Shop.jsx'
-import { api, Panel, cities, diets } from './ui.jsx'
+import { api, cities } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 import {Orders} from './Orders.jsx'
 import {AccountSummary} from './AccountExtras.jsx'
@@ -49,8 +49,6 @@ function App() {
   const [results,setResults] = useState(null)
   const [limit,setLimit] = useState(12)
   const [retry,refresh] = useState(0)
-  const [panel,setPanel] = useState('')
-  const [pending,setPending] = useState(null)
   const [cart,setCart] = useState(null)
   const [loadError,setLoadError] = useState('')
   const [busy,setBusy] = useState(false)
@@ -63,20 +61,22 @@ function App() {
   const browse = !page || menu || directory
   const authPage = ['login','signup'].includes(page)
   const orderPage = page==='cart' || page==='orders' || page.startsWith('orders/')
-  const privatePage = orderPage || ['genie','profile','settings'].includes(page)
   useEffect(()=>{
     if (!ready) return
     let destination
-    if (!user && privatePage) destination='/login?return='+encodeURIComponent('/'+page)
+    if (!user && page!=='login') {
+      const back = menu ? page.replace('menu/','restaurants/') : page
+      destination = '/login' + (back && !authPage ? '?return='+encodeURIComponent('/'+back) : '')
+    }
     if (user && authPage) {
       const back=new URLSearchParams(location.search).get('return') || ''
-      destination=/^\/(genie|settings|profile|cart|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
+      destination=/^\/(genie|settings|profile|cart|restaurants(?:\/R\d+)?|orders(?:\/[a-f0-9-]+)?)$/.test(back)?back:'/profile'
     }
     if (destination) {
       history.replaceState(null,'',destination)
       window.dispatchEvent(new PopStateEvent('popstate'))
     }
-  },[ready,user,page,privatePage,authPage])
+  },[ready,user,page,menu,authPage])
   useEffect(()=>{
     if (user && page==='settings') document.getElementById('food-settings')?.scrollIntoView({block:'start'})
   },[page,user?.id])
@@ -85,18 +85,18 @@ function App() {
   const [cuisine,setCuisine] = useState('')
   const profile = user?.profile
   const count = cart?.items.reduce((n,i)=>n+i.quantity,0) || 0
-  const close = () => { setPanel(''); setPending(null) }
-  const account = () => user ? go('settings') : setPanel('auth')
+  const account = () => go('settings')
 
   function session(next) {
     version.current++
+    if (!next) {reset(); setResults(null); setCity(cities[0]); setSort('Featured')}
     setCart(null); setUser(next); setError(null); setNotice(''); setLoadError('')
-    if (cityFor(next) && !pending) setCity(cityFor(next))
+    if (cityFor(next)) setCity(cityFor(next))
   }
   useEffect(()=>{
     api('profile').then(session).catch(()=>setNotice('Could not restore your session. Log in to access your saved preferences.')).finally(()=>setReady(true))
     function navigate() {
-      setPage(route()); setError(null); close()
+      setPage(route()); setError(null)
       restoreScroll.current=history.state?.scrollY ?? null
       if (restoreScroll.current===null) window.scrollTo(0,0)
       heading.current?.focus({preventScroll:true})
@@ -119,16 +119,16 @@ function App() {
     const current = ++version.current
     setLoadError('')
     api('cart').then(data=>{if (current===version.current) setCart(data)})
-      .catch(err=>{if (current===version.current) setLoadError(err.message)})
+      .catch(err=>{if (current===version.current) err.status===401 ? session(null) : setLoadError(err.message)})
   }
   useEffect(()=>{if(user) reload()},[user])
 
   const params = new URLSearchParams({...filters,city,q:query})
   const url = menu ? 'restaurants/'+page.split('/')[1]+'/menu?eta=1'
     : directory ? 'restaurants?covers=1&city='+encodeURIComponent(city)
-    : (user?'search?':'discover?')+params
+    : 'search?'+params
   useEffect(()=>{
-    if (!ready || !browse) return
+    if (!ready || !user || !browse) return
     let active = true
     setResults(null); setLimit(Math.max(12,history.state?.visible || 0))
     api(url).then(data=>{
@@ -159,7 +159,6 @@ function App() {
     setText('');setQuery('');setFilters(blank);setLimit(12);setOnlyOpen(false);setCuisine('');setSort('Featured')
   }
   async function change(d, quantity) {
-    if (!user) {setPending(d);setPanel('auth');return}
     const exists = cart?.items.some(i=>i.id===d.id)
     const method = !quantity?'DELETE':exists?'PUT':'POST'
     const extra = menu || method!=='POST' ? {} : {diet:filters.diet,allergens:filters.allergens}
@@ -169,16 +168,24 @@ function App() {
       const saved = await api('cart',method,{dish_id:d.id,quantity,...extra})
       if (current!==version.current) return
       setCart(saved)
-      if (panel==='return') {setPending(null);setPanel('cart')}
     } catch (err) {
       if (current!==version.current) return
-      if (err.status===401) {session(null);setPending(d.restaurant_id?d:null);setPanel('auth')}
+      if (err.status===401) session(null)
       else {setError({id:d.id,message:err.message});reload()}
     } finally {setBusy(false)}
   }
   const shop = {cart,change,busy:busy || !ready || (!!user&&!cart),loadError,error,reload}
   const cartProps = {shop,user,account}
   const showCart = ()=>go('cart')
+
+  if (!ready || !user || authPage) return <main className="shell guestScene">
+    {!ready || user ? <p className="accountPaper" role="status">Opening Twiggy…</p>
+      : <div className="quoteAuth">
+          <Auth onLogin={session}/>
+          <FoodQuote page="login" poster/>
+        </div>}
+    {notice && <p className="accountPaper" role="alert">{notice}</p>}
+  </main>
 
   return <>
     <a className="skip" href="#content" onClick={e=>{e.preventDefault();heading.current.focus()}}>Skip to content</a>
@@ -194,18 +201,14 @@ function App() {
         <a aria-current={!page?'page':undefined} href="/">Discover</a><a aria-current={directory||menu?'page':undefined} href="/restaurants">Restaurants</a>
         <a aria-current={orderPage?'page':undefined} href="/orders">Orders</a>
       </div>
-      <button className="login" aria-label={user?'My account':'Log in'} onClick={()=>go(user?'profile':'login')} disabled={!ready}><UserRound/><span>{user?'Account':'Log in'}</span></button>
+      <button className="login" aria-label="My account" onClick={()=>go('profile')}><UserRound/><span>Account</span></button>
       <button className="basket" aria-label={'Cart, '+count+' items'} onClick={showCart}><ShoppingBag/><span>Cart</span><b>{count}</b></button>
     </nav></header>
 
     <main className="shell" id="content" ref={heading} tabIndex="-1">
       {notice && <p role="alert">{notice}</p>}
-      {!browse ? <div className={user && orderPage ? 'ordersScene' : 'accountScene '+(!user?'guestScene':'')}>
-        {!ready ? <p role="status">Loading account…</p>
-        : !user ? <div className="quoteAuth"><Auth key={page==="signup"?"auth-signup":"auth-login"} page={page==='signup'?'signup':'login'} close={()=>go()} onLogin={session}/>
-          <FoodQuote key={page} page={page} poster/>
-        </div>
-        : page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
+      {!browse ? <div className={orderPage ? 'ordersScene' : 'accountScene'}>
+        {page==='genie' ? <Genie key={user.id} city={city} cart={cart} updateCart={data=>{version.current++;setCart(data)}} reload={reload}/>
         : orderPage ? <Orders key={user.id} page={page} cartProps={cartProps} count={count}
             placed={id=>{reload();go('orders/'+id)}}/>
         : <div className="workspaceGrid">
@@ -213,7 +216,7 @@ function App() {
             <ContactCard key={user.id} user={user} onSave={setUser}/>
             <AccountSummary profile={profile}/>
           </div>
-          {['profile','settings','login','signup'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
+          {['profile','settings'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
           : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
         </div>}
       {user && ['profile','settings','cart','orders'].includes(page.split('/')[0]) &&
@@ -276,14 +279,6 @@ function App() {
     </main>
     {browse && user && count>0 && <button className="mobileCart" onClick={showCart}><ShoppingBag/>{count} {count===1?'item':'items'} · ₹{cart.total}<strong>View cart</strong><ArrowRight/></button>}
     <div className="sr" role="status">{cart && count+(count===1?' item':' items')+' in cart, ₹'+cart.total}</div>
-    {panel==='auth' && <Auth pending={pending} close={close} onLogin={next=>{session(next);setPanel(pending?'return':'')}}/>}
-    {panel==='cart' && <Panel title="Your cart" type="drawer" close={close}><Cart {...cartProps} close={close}/></Panel>}
-    {panel==='return' && pending && <Panel close={close} title="Your selection">
-      <h2>Your selection</h2><p>{diets[profile.diet]} · ₹{profile.budget} budget</p>
-      <Dish d={pending} shop={shop}/>
-      {loadError && <p role="alert">{loadError} <button className="link" onClick={reload}>Retry</button></p>}
-      <button className="back" onClick={close}><ArrowLeft/>Back to browsing</button>
-    </Panel>}
   </>
 }
 createRoot(document.getElementById('root')).render(<App />)

@@ -17,16 +17,11 @@ async function call(path, method, body, headers = {}, status = 200) {
   return { value, cookie }
 }
 const read = async headers => (await call('profile', 'GET', undefined, headers)).value
-const { cookie } = await call('auth/signup', 'POST', credentials)
-assert.ok(cookie)
-await call('profile', 'PUT', saved, { cookie })
-await call('auth/logout', 'POST', {}, { cookie })
-await call('profile', 'GET', undefined, { cookie }, 401)
-await call('auth/login', 'POST', { ...credentials, password: randomUUID() }, {}, 401)
-const login = await call('auth/login', 'POST', credentials)
-assert.deepEqual((await read({ cookie: login.cookie })).profile, saved)
-await call('auth/logout', 'POST', {}, { cookie: login.cookie })
-console.log('PASS signup, save, session revocation, password validation, login and persistence')
+for (const path of ['auth/signup','auth/login']) {
+  const {cookie}=await call(path,'POST',credentials,{},410)
+  assert.equal(cookie,undefined)
+}
+console.log('PASS disabled email and password endpoints')
 
 async function issue() {
   const { value } = await call('eval/token', 'POST', input)
@@ -36,6 +31,11 @@ async function issue() {
 }
 const a = await issue()
 const b = await issue()
+const fakeCookie='twiggy_session='+a.Authorization.split(' ')[1]
+await call('profile','GET',undefined,{cookie:fakeCookie},401)
+const revoked=await issue()
+await call('auth/logout','POST',{},revoked)
+await call('profile','GET',undefined,revoked,401)
 const first = await read(a)
 const second = await read(b)
 assert.ok(first.id && second.id && first.id !== second.id)
