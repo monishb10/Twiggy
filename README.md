@@ -306,9 +306,9 @@ key, so two dishes with the same name stay separate.
 
 ## Accounts and food profiles
 
-Signed-out visitors at `/` see Twiggy’s welcome page. **Get Started** and **Sign in** open `/login`. Choose **Continue with Google** to create or reopen an account. New Google sign-ins open Genie. With an active session, `/` opens Discover and direct links still work. The session lasts seven days or until logout.
+Signed-out visitors at `/` see Twiggy’s welcome page. **Get Started** opens `/login`. Use **Back** there to return to the welcome page. Choose **Continue with Google** to create or reopen an account. New Google sign-ins open Genie. With an active session, `/` opens Discover and direct links still work. The session lasts seven days or until logout.
 
-The welcome page plays `web/public/twiggy-welcome.mp4` muted and inline in a loop. Visitors can pause or resume playback. The still frame in `web/public/twiggy-welcome.webp` is shown if playback fails or autoplay is blocked. Visitors with reduced motion or supported data-saving settings can opt in with Play.
+The welcome page plays `web/public/twiggy-welcome.mp4` muted and inline in a loop. The page has a single action, **Get Started**. Visitors with reduced motion or supported data-saving settings see the still frame in `web/public/twiggy-welcome.webp`. The same image covers blocked autoplay or playback failure.
 
 Local development uses disk-backed PGlite in
 `web/.local-db`. Run only one local server using that directory at a time.

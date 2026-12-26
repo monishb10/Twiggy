@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { CheckCircle2, MapPin, Leaf, LogOut } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, MapPin, Leaf, LogOut } from 'lucide-react'
 import { api, cities, options, diets, Select, Allergens } from './ui.jsx'
 import { Mark } from './Artwork.jsx'
 import { GoogleSignIn } from './GoogleSignIn.jsx'
 
 export function Auth({onLogin}) {
   return <section className="accountPaper authPage">
+    <a className="authBack" href="/" aria-label="Back to Get Started"><ArrowLeft aria-hidden="true"/>Back</a>
     <div className="brand"><Mark/><span>Twiggy <em>Genie</em></span></div>
     <h1>Welcome to Twiggy<span>.</span></h1>
     <p>Sign in to find your next meal, see your orders and pick up where you left off.</p>

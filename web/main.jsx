@@ -105,7 +105,27 @@ function App() {
     document.addEventListener('click',follow)
     window.addEventListener('popstate',navigate)
     window.addEventListener('hashchange',navigate)
-    return ()=>{document.removeEventListener('click',follow);window.removeEventListener('popstate',navigate);window.removeEventListener('hashchange',navigate)}
+    return ()=>{
+      document.removeEventListener('click',follow)
+      window.removeEventListener('popstate',navigate)
+      window.removeEventListener('hashchange',navigate)
+    }
+  },[])
+
+  // Keep cached screens hidden until a fresh session check after Back or Forward.
+  useEffect(()=>{
+    function hide(event) {
+      if (event.persisted) document.getElementById('root').hidden=true
+    }
+    function restore(event) {
+      if (event.persisted) window.location.reload()
+    }
+    window.addEventListener('pagehide',hide)
+    window.addEventListener('pageshow',restore)
+    return ()=>{
+      window.removeEventListener('pagehide',hide)
+      window.removeEventListener('pageshow',restore)
+    }
   },[])
 
   function reload() {
@@ -214,7 +234,7 @@ function App() {
             <ContactCard key={user.id} user={user} onSave={setUser}/>
             <AccountSummary profile={profile}/>
           </div>
-          {['profile','settings'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>{session(null);go('login')}}/>
+          {['profile','settings'].includes(page) ? <Account key={user.id} profile={profile} email={user.email} onSave={session} logout={()=>window.location.replace('/')}/>
           : <section className="accountPaper"><h1>Page unavailable</h1><a href="/">Discover dishes</a></section>}
         </div>}
       {user && ['profile','settings','cart','orders'].includes(page.split('/')[0]) &&
