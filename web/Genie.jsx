@@ -5,6 +5,48 @@ import {FoodQuote} from './FoodQuote.jsx'
 import {foodPhoto} from './photos.js'
 import {DeliveryPanel} from './Delivery.jsx'
 import './genie.css'
+import {ChevronDown, Minus, ShoppingBag, Trash2} from 'lucide-react'
+
+function LiveCart({cart,busy,pending,submit,last}) {
+  const [open,setOpen]=useState(true)
+  const previous=useRef(cart.items)
+  useLayoutEffect(()=>{
+    if (cart.items.some(i=>i.quantity>(previous.current.find(p=>p.id===i.id)?.quantity||0))) setOpen(true)
+    previous.current=cart.items
+  },[cart.items])
+  useEffect(()=>{if (pending) setOpen(false)},[pending])
+  const count=cart.items.reduce((sum,i)=>sum+i.quantity,0)
+  const left=cart.budget-cart.total
+  const failed=last?.trace?.some(t=>t.name==='add_to_cart'&&!t.ok)
+  return <section className="liveCart" aria-label="Live cart">
+    <button className="liveToggle" aria-expanded={open} aria-controls="liveContents" onClick={()=>setOpen(!open)}>
+      <ShoppingBag/>Your cart ({count})<strong>₹{cart.total}</strong><ChevronDown/>
+    </button>
+    <div id="liveContents" hidden={!open}>
+      <div className="liveLines">
+        {cart.items.map(i=>{
+          const change=n=>submit(n ? 'Set '+i.id+' quantity '+n : 'Remove '+i.id)
+          return <div className="liveLine" key={i.id}>
+            <img src={foodPhoto(i.name)} alt=""/>
+            <div><b>{i.name}</b><small>{i.restaurant}</small></div>
+            <strong>₹{i.quantity*i.price}</strong>
+            <div className="liveStepper">
+              <button disabled={busy} aria-label={'Decrease '+i.name} onClick={()=>change(i.quantity-1)}><Minus/></button>
+              <b>{i.quantity}</b>
+              <button disabled={busy} aria-label={'Increase '+i.name} onClick={()=>change(i.quantity+1)}><Plus/></button>
+            </div>
+            <button className="liveRemove" disabled={busy} aria-label={'Remove '+i.name} onClick={()=>change(0)}><Trash2/></button>
+          </div>
+        })}
+      </div>
+      {failed && !busy && <small role="alert">{last.reply}</small>}
+      <div className="spread" aria-live="polite">Total <strong>₹{cart.total}</strong></div>
+      <small>₹{Math.abs(left)} {left<0?'over budget':'remaining'} of ₹{cart.budget}</small>
+      <button className="primary" disabled={busy||!!cart.warning||!!pending}
+        onClick={()=>{setOpen(false);submit('Preview order')}}>Review Order</button>
+    </div>
+  </section>
+}
 
 function Bill({data}) {
   return <div className="genieBill">{data.items.map(i=><div key={i.id}>
@@ -106,9 +148,10 @@ export function Genie({cart,updateCart,reload,city,deliverySaved}) {
     const top=latest.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop
     box.scrollTop=chat?.turns?.at(-1)?.pending && !streaming ? box.scrollHeight : top-12
   },[chat,streaming])
-  async function submit(message) {
+  async function submit(message,fromComposer=false) {
     if (!chat || active || !message.trim()) return
-    setDraft('');setError('')
+    if (fromComposer) setDraft('')
+    setError('')
     setActive({message,reply:'',trace:[]})
     try {
       const r=await fetch('/api/genie',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -174,13 +217,16 @@ export function Genie({cart,updateCart,reload,city,deliverySaved}) {
       </div>
       {cart?.warning && <p role="alert">{cart.warning}</p>}
       {error && <p role="alert">{error}</p>}
-      <form onSubmit={e=>{e.preventDefault();submit(draft)}}>
+      <form onSubmit={e=>{e.preventDefault();submit(draft,true)}}>
         <input aria-label="Message Genie" value={draft} onChange={e=>setDraft(e.target.value)}
           placeholder="Message Genie…" maxLength={600} required/>
         <button className="primary" aria-label="Send message" disabled={busy||!draft.trim()}><Send/></button>
       </form>
     </section>
-    <FoodQuote page="genie" poster/>
+    <aside className="genieSide">
+      {!!cart?.items.length && <LiveCart cart={cart} busy={busy} pending={pending} submit={submit} last={turns.at(-1)}/>}
+      <FoodQuote page="genie" poster/>
+    </aside>
     {deliveryCity && <DeliveryPanel city={deliveryCity} close={()=>setDeliveryCity('')}
       saved={next=>{setDeliveryCity('');deliverySaved(next);submit('Preview order')}}/>}
     {activity && <ActivityPanel turns={active?[...turns,active]:turns} close={()=>setActivity(false)}/>}

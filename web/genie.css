@@ -169,3 +169,37 @@ main:has(.genieGrid){padding-block:24px}
   .genieWelcome{padding:0}
   .geniePhotos{display:none}
 }
+
+.genieSide{display:flex;flex-direction:column;gap:14px;align-self:stretch;min-width:0}
+.genieSide .quotePoster{flex:1}
+.liveCart{background:white;border-radius:22px;box-shadow:0 6px 24px #30160020;overflow:hidden}
+.liveCart button{display:flex;align-items:center;justify-content:center}
+.liveToggle{width:100%;gap:9px;padding:17px;background:#fff2e7;color:#392216;font-weight:800}
+.liveToggle strong{margin-left:auto}
+.liveToggle svg,.liveRemove{color:var(--orange)}
+.liveToggle[aria-expanded=false] svg:last-child{transform:rotate(180deg)}
+#liveContents{padding:0 16px 16px}
+.liveLines{overflow:auto;max-height:32dvh;overscroll-behavior:contain;margin-bottom:12px}
+.liveLine{display:grid;grid-template-columns:46px 1fr auto;gap:8px 10px;align-items:center;border-bottom:1px solid var(--edge);padding:14px 0;font-size:14px;overflow-wrap:anywhere}
+.liveLine img{width:46px;height:46px;object-fit:cover;border-radius:12px}
+.liveCart small{display:block;color:#67584e;margin-top:3px}
+.liveStepper{grid-column:2;display:flex;align-items:center;justify-content:space-between;border:1px solid #e6bda3;border-radius:10px;width:96px;color:var(--orange)}
+.liveStepper button,.liveRemove{width:34px;height:34px;color:var(--orange)}
+.liveLine button:hover{background:#fff0e3;border-radius:9px}
+.liveRemove{justify-self:end}
+.liveLine svg{width:16px}
+.liveCart .primary{width:100%;margin-top:12px}
+.liveCart [role=alert]{color:#992d0e;margin:8px 0}
+@media(min-width:851px){
+  .genieSide:has(.liveCart) .quotePoster{padding:16px 20px}
+  .genieSide:has(.liveCart) .quoteType{font-size:clamp(26px,4dvh,44px)}
+}
+@media(max-width:850px){
+  .genieSide:has(.liveCart){padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  .genieSide:has(.liveToggle[aria-expanded=true]){padding-bottom:calc(55dvh + 74px + env(safe-area-inset-bottom))}
+  .liveCart{position:fixed;bottom:0;left:0;right:0;z-index:4;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -5px 26px #34170029}
+  .liveToggle{min-height:54px}
+  #liveContents{max-height:55dvh;overflow:auto}
+  .liveLines{max-height:28dvh}
+  .genieGrid:has(.liveCart) .genieChat{max-height:calc(100dvh - 224px);min-height:330px}
+}
